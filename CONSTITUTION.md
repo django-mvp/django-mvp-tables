@@ -149,31 +149,29 @@ hierarchy built for a second implementation that does not exist.
 
 ## Project articles
 
-<!--
-  Articles XI onward are this package's own. They hold the rules that are
-  specific to what it does — the ones a reviewer would otherwise have to infer
-  from the code.
-
-  Write one when a decision would otherwise be re-argued on every pull request.
-  A rule belongs here if breaking it should block a merge. Anything softer is a
-  convention for the README, and anything that was a one-time choice is a
-  decision record under docs/adr/.
-
-  Two examples of the shape, to be replaced:
--->
-
 ### Article XI — Compatibility
 
 The public API is semver-stable. A deprecation lives one minor version with a
 warning before it is removed, and the CHANGELOG says what replaces it.
 
+The requirements on django-mvp and django-tables2 are capped below their next
+minor version while they are on 0.x, and below their next major version after
+that. This package builds on django-mvp's list view and page markup, which
+change between minor versions, so an uncapped requirement lets a host
+project's resolver pick a django-mvp this package has never run against.
+
 ### Article XII — Scope
 
-<!--
-  What this package refuses to do, and why. This is the article that stops
-  scope creep arriving one reasonable-sounding pull request at a time. Name the
-  neighbouring concern that is deliberately somebody else's.
--->
+This package draws a django-tables2 table on a django-mvp page, and stops
+there. Columns, ordering and row data belong to the host project's table,
+declared with django-tables2's own API. Search, filters, the toolbar and the
+page shell belong to django-mvp and are used unchanged. A change that needs
+django-mvp to behave differently is made in django-mvp, not patched here.
+
+No models, no migrations, no URLs and no JavaScript table behaviour such as
+client-side sorting or paging. When a design would make a host project declare
+a table differently from django-tables2's documentation, the design changes,
+not the declaration.
 
 ## Quality bar
 

@@ -1,28 +1,12 @@
 # AGENTS.md — Agent configuration for django-mvp-tables
 
-<!--
-  A thin index, not a manual. Anything long enough to skim past is long enough
-  to be ignored, and an ignored instruction is worse than an absent one: it
-  reads as covered.
+Table pages for django-mvp projects, built on django-tables2: the table view,
+the page around a table, the template pack that draws it, and column
+behaviour. Vocabulary in `CONTEXT.md`.
 
-  Keep to what someone cannot work out from the code in a minute — the commands
-  that actually run here, the conventions that fail quietly, and pointers to
-  the files that hold the detail. Everything with its own home stays in that
-  home: standards in CONSTITUTION.md, vocabulary in CONTEXT.md, decisions in
-  docs/adr/.
-
-  Rewrite the paragraph below to say what this package is and, just as
-  usefully, what it is not. Use the words CONTEXT.md defines.
--->
-
-django-tables2 table pages for django-mvp projects: a list view that renders a table, its template pack and its column styling
-
-<!--
-  Then a short paragraph on the shape of the package. The most useful sentence
-  is usually the one ruling something out — "presentation only: no models, no
-  views, no URLs, no migrations" tells a reader more than a list of what is
-  there, which they can see.
--->
+Presentation and view glue only: no models, no migrations, no URLs. A table's
+columns and ordering are django-tables2's, and the toolbar, filters and page
+shell are django-mvp's. Neither is reimplemented here.
 
 ## Stack and commands
 
@@ -35,7 +19,7 @@ django-tables2 table pages for django-mvp projects: a list view that renders a t
 - **Lint:** `uv run pre-commit run --all-files`
 - **Type-check:** `uv run mypy`
 - **Build:** `uv build`
-- **Demo project:** `uv run python manage.py runserver 0.0.0.0:8000`
+- **Demo project:** `uv run python manage.py migrate && uv run python manage.py runserver 0.0.0.0:8000`
 - **Bump the version:** `uv version` — never edit `pyproject.toml` alone, because `uv.lock`
   records this package's own version too
 
@@ -142,6 +126,8 @@ their status checks carry the calling job as a prefix. The required checks are:
 - `call-tests / Test Python 3.12, Django 6.0`
 - `call-tests / Test Python 3.13, Django 5.2`
 - `call-tests / Test Python 3.13, Django 6.0`
+- `call-tests / Test Python 3.12, Django 6.1`
+- `call-tests / Test Python 3.13, Django 6.1`
 
 `tests.yml` and `build.yml` deliberately carry no `paths:` filter on
 `pull_request`. A required check that is filtered out never reports, and a

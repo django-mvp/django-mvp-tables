@@ -1,39 +1,12 @@
 # django-mvp-tables
 
-<!--
-  The vocabulary of this package: the words to use in issues, commit messages,
-  test names, docstrings and documentation.
+Domain vocabulary for django-mvp-tables, which puts django-tables2 tables on
+django-mvp pages: a list view that renders a table, the template that draws it
+and the styling of its columns.
 
-  It is worth writing because this package sits between other people's
-  libraries, and they use the same English words for different things. Once two
-  meanings of one word are both in circulation, a bug report stops being
-  readable and nobody notices, because everyone understands their own reading
-  of it.
-
-  Write an entry when a term is genuinely ambiguous or genuinely this
-  package's own. Do not restate the language of Django or Python — a glossary
-  that defines "view" teaches nobody anything and buries the three entries that
-  matter.
-
-  Entry format, one blank line between entries:
-
-    **Term**:
-    What it is, in one or two sentences, in the present tense. Then, where it
-    helps, what it is *not* — the boundary is usually the useful half.
-    _Avoid_: the synonyms that should not be used for it, and where a word is
-    already taken by something else, say by what.
-
-  The closing section is for words deliberately kept out of circulation. It is
-  the most useful part of the file and the part most often skipped: a word
-  nobody has ruled out arrives in an issue title eventually, and by then it has
-  a meaning.
-
-  Replace everything below.
--->
-
-Domain vocabulary for django-mvp-tables — django-tables2 table pages for django-mvp projects: a list view that renders a table, its template pack and its column styling
-
-The terms below are the ones to use in issues, commits and tests.
+The terms below are the ones to use in issues, commits and tests. Words that
+django-mvp already defines (toolbar, toolbar filter, filter panel, page title)
+keep django-mvp's meaning here and are not redefined.
 
 ## Core concepts
 
@@ -49,16 +22,53 @@ A Cotton template this package ships, placed on a page with a tag. The tag name
 is the file path, so renaming the file changes the public API.
 _Avoid_: widget, partial, include, block.
 
-<!--
-  Add the terms that are actually this package's own. Three to eight entries is
-  usually right. Twenty means the file has become documentation.
--->
+**Table**:
+A django-tables2 `Table` class the host project writes: its columns, its
+ordering and its row data. This package draws a table and never defines one.
+_Avoid_: grid, datatable.
+
+**Table page**:
+A page whose results are a table rather than a list of rows: the toolbar and
+filter panel django-mvp draws for a list page, the table in a region that
+scrolls on its own, and the pager. One table per page.
+_Avoid_: table view (that is the class, below), grid page.
+
+**Table view**:
+The class-based view that serves a table page. It combines django-mvp's list
+view behaviour (filterset, toolbar, page chrome) with django-tables2's
+`SingleTableMixin`. Ordering and page size belong to the table, not the view.
+_Avoid_: list view (django-mvp's view that draws rows, not a table).
+
+**Template pack**:
+The django-tables2 template this package supplies, which draws a table in
+django-mvp's markup and theme. A host project names it in
+`DJANGO_TABLES2_TEMPLATE` or on a table's `Meta.template_name`.
+_Avoid_: theme (the theme is django-mvp's colours, which the template pack
+reads).
+
+**Column behaviour**:
+How a column competes for width: whether its text wraps, and which way it is
+aligned. A column states it with classes on its `attrs`. A column that states
+none gets the project's default for wrapping and an alignment inferred from
+the column's kind.
+_Avoid_: column style, column format.
+
+**Pager**:
+The row under the table that moves between pages: the range shown and numbered
+pages on a wide screen, and Previous, a page picker and Next on a phone. Drawn
+only when there is more than one page.
+_Avoid_: pagination bar, paginator (a paginator is Django's object that splits
+the rows, not what draws the links).
 
 ## Terms deliberately not used
 
-<!--
-  Each entry names the word and says what using it would imply that is not
-  true. "Backend" implying a swappable one. "Data source" implying this fetches
-  something. The reason matters more than the ruling — without it, someone will
-  reasonably re-introduce the word in six months.
--->
+**Integration**: django-mvp uses the word for a guarded module that imports an
+optional package. Here django-tables2 is a plain dependency, so calling this
+package an integration suggests an optional import that does not exist.
+
+**Datatable**: suggests client-side sorting, searching and paging in the
+browser. Ordering, filtering and paging all happen on the server, through the
+table and the filterset.
+
+**Grid**: django-mvp has a `c-mvp.grid` layout component, and a data grid
+suggests editable cells. A table here is read-only.
