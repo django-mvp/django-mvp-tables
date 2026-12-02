@@ -40,7 +40,7 @@ pip install django-mvp-tables
 ```
 
 This brings in django-tables2 and django-mvp. Add both apps to
-`INSTALLED_APPS`, with `mvp_tables` above `mvp`:
+`INSTALLED_APPS`:
 
 ```python
 INSTALLED_APPS = [
@@ -50,11 +50,6 @@ INSTALLED_APPS = [
     "mvp",
 ]
 ```
-
-`mvp_tables` goes above `mvp` because django-mvp 0.42 still ships its own
-copies of these templates under the same names. Django uses the first app that
-has a template, so listing this package first is what puts its templates on
-the page.
 
 The package renders inside django-mvp's layout and reads its colours from the
 theme django-mvp supplies, so it does nothing useful on its own. Its
@@ -94,11 +89,12 @@ of your own.
 
 ## Switching from django-mvp's table page
 
-django-mvp up to 0.42 ships this table page as
-`mvp.integrations.django_tables`. Moving to this package takes three edits:
+django-mvp 0.42 and earlier ship this table page as
+`mvp.integrations.django_tables`, and django-mvp 0.43 removes it. Moving to
+this package takes three edits:
 
 1. Install `django-mvp-tables` and add `"django_tables2"` and `"mvp_tables"`
-   to `INSTALLED_APPS`, above `"mvp"`.
+   to `INSTALLED_APPS`.
 2. Change the import:
 
    ```python
