@@ -2,10 +2,29 @@
 
 from django.urls import include, path
 
-from demo.views import OverviewView
+from demo import views
 
 urlpatterns = [
-    path("", OverviewView.as_view(), name="overview"),
+    path("", views.OverviewView.as_view(), name="overview"),
+    path("django-tables2/", views.DataTablesView.as_view(), name="djangotables2"),
+    path(
+        "django-tables2/custom-toolbar/",
+        views.CustomToolbarTableView.as_view(),
+        name="table-custom-toolbar",
+    ),
+    path("django-tables2/none/", views.EmptyTableView.as_view(), name="table-none"),
+    path("django-tables2/bare/", views.BareTableView.as_view(), name="table-bare"),
+    path(
+        "django-tables2/column-behaviour/",
+        views.ColumnBehaviourTableView.as_view(),
+        name="table-column-behaviour",
+    ),
+    path("products/create/", views.ProductCreateView.as_view(), name="product-create"),
+    path(
+        "products/<int:pk>/edit/",
+        views.ProductUpdateView.as_view(),
+        name="product-update",
+    ),
     # django-mvp's Account Center, with a development sign-in and sign-out
     # until an account app such as allauth is installed.
     path("", include("mvp.urls")),
