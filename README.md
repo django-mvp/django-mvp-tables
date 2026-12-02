@@ -39,25 +39,459 @@ django-tables2 should not have to learn a second way to declare a table.
 pip install django-mvp-tables
 ```
 
-Then add it to `INSTALLED_APPS`, after `mvp`:
+This brings in django-tables2 and django-mvp. Add both apps to
+`INSTALLED_APPS`, with `mvp_tables` above `mvp`:
 
 ```python
 INSTALLED_APPS = [
     # ...
-    "mvp",
+    "django_tables2",
     "mvp_tables",
+    "mvp",
 ]
 ```
 
-This package requires [django-mvp](https://github.com/django-mvp/django-mvp).
-It renders inside django-mvp's layout and reads its colours from the theme
-django-mvp supplies, so it does nothing useful on its own.
+`mvp_tables` goes above `mvp` because django-mvp 0.42 still ships its own
+copies of these templates under the same names. Django uses the first app that
+has a template, so listing this package first is what puts its templates on
+the page.
+
+The package renders inside django-mvp's layout and reads its colours from the
+theme django-mvp supplies, so it does nothing useful on its own. Its
+stylesheet is sent to the page's `<head>` by the table template itself. There
+is nothing to link and nothing to build.
 
 ## Quickstart
 
-Not released yet. The first release moves the table page out of django-mvp,
-where it lives today as `mvp.integrations.django_tables`. The quickstart and
-the full public surface arrive with it.
+Write the table with django-tables2 as usual, then give it a view:
+
+```python
+import django_tables2 as tables
+from mvp_tables.views import MVPTableView
+
+from .filters import ProductFilter
+from .models import Product
+
+
+class ProductTable(tables.Table):
+    class Meta:
+        model = Product
+        fields = ("name", "category", "price", "stock")
+
+
+class ProductTableView(MVPTableView):
+    model = Product
+    table_class = ProductTable
+    filterset_class = ProductFilter
+    paginate_by = 25
+```
+
+`MVPTableView` is django-mvp's list page with the results drawn as a
+django-tables2 table. It keeps the list page's filterset, pagination and page
+chrome, and renders through the `table_view.html` template.
+`MVPTableViewMixin` holds the same behaviour for composing with a view class
+of your own.
+
+## Switching from django-mvp's table page
+
+django-mvp up to 0.42 ships this table page as
+`mvp.integrations.django_tables`. Moving to this package takes three edits:
+
+1. Install `django-mvp-tables` and add `"django_tables2"` and `"mvp_tables"`
+   to `INSTALLED_APPS`, above `"mvp"`.
+2. Change the import:
+
+   ```python
+   # before
+   from mvp.integrations.django_tables.views import MVPTableView, MVPTableViewMixin
+
+   # after
+   from mvp_tables.views import MVPTableView, MVPTableViewMixin
+   ```
+
+3. If a template of yours places a component or loads a tag from the table
+   page, rename it:
+
+   | Before | After |
+   | --- | --- |
+   | `<c-mvp.addons.django-table>` | `<c-mvp-tables.django-table>` |
+   | `<c-mvp.page.table.toolbar>` | `<c-mvp-tables.toolbar>` |
+   | `{% load mvp %}` for `table_cell_attrs`, `column_alignment_class` or `row_header_columns` | `{% load mvp_tables %}` |
+
+Everything else keeps its name: `table_view.html` and its blocks, the
+`django_tables2/bootstrap5-mvp.html` template pack, the `mvp-col-*` classes and
+the `MVP_CONFIG["table"]["wrap"]` setting.
+
+## The table page
+
+The page fills the screen. Three bands stay put and one region scrolls between
+them:
+
+1. **The toolbar.** A bar with the title and a count of the records, and a row
+   under it laid out as a list page's toolbar: the filter form with the
+   filterset fields the view names in `toolbar_filters`, then, at the end of
+   the row, the Filters button that opens the filter panel with the rest and
+   the add button. The search and filters that are applied are listed under the
+   filter form. The filter panel itself sits beside the table, at the start and
+   level with the table, and scrolls on its own. The bar holds the title in the
+   compact layout, the table page's default. In any other
+   [title layout](https://github.com/django-mvp/django-mvp/blob/main/docs/layout.md#page-title)
+   the title is drawn above the bar, and the bar keeps the count and the
+   controls.
+2. **The table.** The rows scroll in a region of their own. The heading row
+   stays at the top of it and the footer row, where the table declares one, at
+   the bottom, so one scrollbar runs beside all three.
+3. **The pager**, only when there is more than one page: the range shown and
+   numbered pages on a wide screen, and Previous, a page picker and Next on a
+   phone.
+
+### The toolbar opens and closes
+
+A button at the end of the bar closes the panel, which hands its height to the
+rows, and opens it again. The choice is remembered in the browser, so a reader
+who works with the toolbar closed keeps it closed. While a search or filter is
+applied, the bar says how many, open or closed, so a closed toolbar never hides
+that the table is a subset.
+
+The button closes the filter form and the applied filters only. The Filters
+button, the add button and the rest of `page.actions` move up into the bar,
+before the button, so they are there with the panel closed and the button
+stays where it was. A view with no filterset has no panel and no button to
+open one, and its controls sit in the bar.
+
+### Surfaces and edges
+
+The whole page is one surface. The toolbar, the heading row, the rows, the
+footer row and the pager are all drawn in the page's own background, whatever
+surface the applied theme puts the page on, so the page looks the same in
+every theme. A `<c-mvp-tables.django-table>` you place yourself, inside a card
+for example, takes `base-100` as its ground instead.
+
+The parts are told apart by hairlines, in the weight daisyUI gives the line
+between two rows. The heading row also takes a small shadow while rows are
+scrolled under it, as the app header does when it is stuck, and a
+[pinned column](#columns-that-identify-the-row) takes one while the table is
+scrolled sideways. A row under the pointer is tinted with a thin wash of the
+theme's text colour.
+
+Four classes are there for a stylesheet of your own to select on:
+
+| Class | On | When |
+| --- | --- | --- |
+| `mvp-table-page` | the page | always, on a table page |
+| `mvp-table-pager` | the pager's bar | always |
+| `mvp-table-over-top` | the scroll region | while the rows are scrolled down from the top |
+| `mvp-table-over-side` | the scroll region | while the table is scrolled sideways |
+
+### A table that does not fill the page
+
+The footer row sits at the bottom of the region however few rows there are.
+With no rows at all, the empty state is drawn between the heading row and the
+footer row: the view's `empty_state_heading` and message for a table with no
+records, or the nothing-matches message with a link that clears the search
+and filters.
+
+### Putting your own controls in the toolbar
+
+Each part of the toolbar is a block in `table_view.html`:
+
+| Block | Holds |
+| --- | --- |
+| `page.header` | Empty. Anything here is drawn above the toolbar |
+| `page.toolbar` | The whole toolbar |
+| `page.title` | The title area: the eyebrow, heading, lead and info icon. In the compact layout, the default, it is the start of the bar. In any other layout it is drawn above the bar |
+| `page.eyebrow`, `page.heading`, `page.lead`, `page.info` | One argument of the title each, inside `page.title` |
+| `page.summary` | The count, in the bar beside the title |
+| `page.controls` | The end of the toolbar row: the Filters button, then `page.actions`. Shown with the panel closed |
+| `page.actions` | The view's `page_actions`, then the add button, inside `page.controls`. Write `{{ block.super }}` to keep both |
+| `page.panel` | The part of the toolbar the button closes: the filter form and the applied search and filters |
+| `page.filters` | The filter form, inside `page.panel` |
+| `page.side` | The filter panel beside the table. Drawn from the view's `panel_fields`, and empty when every field is in the toolbar |
+| `page.refinements` | The applied search and filters, inside `page.panel` |
+| `page.content` | The table |
+| `page.footer` | The pager |
+
+```django
+{% extends "table_view.html" %}
+{% block page.actions %}
+  <c-button icon="export" text="Export" href="{% url 'product-export' %}" />
+  {{ block.super }}
+{% endblock page.actions %}
+```
+
+`{{ block.super }}` is the view's actions and the add button, so where you
+write it decides where they go: before your own actions, after them, or
+nowhere if you leave it out. `page.filters`, `page.controls` and
+`page.actions` are the same blocks, holding the same controls in the same
+order, as on a list page, so one override serves both.
+
+A context key called `actions` is safe on a table page. The toolbar is
+`<c-mvp-tables.toolbar>`, which declares each of its slots, so an unfilled one
+never falls through to a context variable of the same name.
+
+### Filters and sorting
+
+The toolbar draws the same controls a list page does, and decides on them the
+same way: each one appears when the view configures the thing it drives. Give
+the view a filterset and its search and filters appear. Set
+`show_create_action` and the add button does.
+
+The filterset's fields are placed as on a list page. Those named in
+`toolbar_filters` are drawn in the toolbar's panel, in that order, and every
+other field is in the filter panel beside the table. Name them all and there
+is no filter panel and no Filters button:
+
+```python
+class ProductTableView(MVPTableView):
+    model = Product
+    table_class = ProductTable
+    filterset_class = ProductFilter
+    toolbar_filters = ["q", "status"]
+```
+
+No sort control appears on a table page. A table view leaves out any
+`SortFilter` its filterset declares: it is not drawn, a value for it in the
+address is ignored, and the rows keep the table's own order. That holds when
+`toolbar_filters` names the sort too, which is skipped without an error. So
+one filterset, sort and all, serves a list page and a table page unchanged.
+
+The view raises `ImproperlyConfigured` if you declare `order_by` on it. A
+table already sorts through its own column headings, against the sortable
+columns the table class defines, and an ordering on the view as well would
+give the same table two competing sources for it. Put the ordering on the
+table class, as its own `order_by` or `Meta.order_by`. The refusal happens as
+the class is defined, so a view that declares an ordering fails when Django
+imports the module holding it, naming the class in the message.
+
+A search or a filter keeps the order a column heading chose. The filter form
+carries it, under the table's own sort parameter (`sort`, or the table's
+prefix and `sort`), and the view publishes it to the page as `table_sort`,
+`""` when no heading has been chosen. A project that overrides `page.filters`
+with a form of its own keeps the order the same way:
+
+```django
+{% if table_sort %}
+  <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
+{% endif %}
+```
+
+### Pagination
+
+The table paginates, and the count and links below it describe the table's
+page. `paginate_by` sets the page size as it does on any list view.
+
+The view does not paginate a second time. With one page, the row query and any
+`select_related` or `prefetch_related` on it run once per page rather than
+twice, and the count under the table describes the rows above it. That holds
+under a column sort too, which is applied when the table is built.
+
+Two things follow for anything that reads the context:
+
+- `page_obj` is the table's page, so its `object_list` holds table rows rather
+  than model instances. Each row carries its instance as `row.record`.
+- `object_list` and `<model>_list` hold the view's whole queryset rather than a
+  page of it. Nothing evaluates it unless a template asks, so it costs
+  nothing, but render rows from the table and not from there.
+
+A page that shows several paged tables at once gives each pager the table's
+own parameter, so moving through one table leaves the others on their page.
+Build each table with a `prefix`, page it with `RequestConfig`, and pass
+`table.prefixed_page_field` as the pager's `param`:
+
+```django
+<c-mvp.page.list.footer :page_obj="table.page" param="{{ table.prefixed_page_field }}" />
+```
+
+Leaving `paginate_by` unset means no pagination: the table renders every row,
+and the count and links go with it. `table_pagination = False` says the same
+thing explicitly, and wins where a view sets both.
+
+A `?page=` that names no page, whether past the last one or not a number at
+all, is a 404 rather than a quiet fall back to the first or last page. An
+absent or empty one is page one.
+
+## Columns
+
+### Inferred alignment
+
+The template pack aligns a column by the kind of model field behind it, with
+nothing to declare:
+
+| Column holds | Alignment |
+| --- | --- |
+| Text (`CharField`, `TextField`, a date, a foreign key and so on) | Leading (`text-start`) |
+| A number (`IntegerField`, `DecimalField`, `FloatField`) | Trailing (`text-end`) |
+| A boolean, or a column with no model field behind it that isn't orderable, such as an action column of buttons or links | Centred (`text-center`) |
+
+It declines rather than guesses. A table built over data that isn't a queryset
+has no model to resolve a field from. A column whose accessor resolves to no
+field but is orderable is a plain unresolvable column, not an action column,
+so its kind can't be told either way. Both render with no alignment class.
+
+An alignment class in a column's own `attrs` always wins, and every cell of
+the column takes it, heading and footer included:
+
+```python
+class ProductTable(tables.Table):
+    # Text by default, put at the trailing edge instead.
+    sku = tables.Column(attrs={"td": {"class": "text-end"}})
+```
+
+### Width and wrapping
+
+A column says how it competes for width and treats its text by naming one or
+more of these classes in its `attrs`:
+
+```python
+class ProductTable(tables.Table):
+    name = tables.Column(attrs={"td": {"class": "mvp-col-grow"}})
+    sku = tables.Column(attrs={"td": {"class": "mvp-col-shrink"}})
+    description = tables.Column(
+        attrs={"td": {"class": "mvp-col-wrap mvp-col-max-md"}}
+    )
+```
+
+| Class | Effect |
+| --- | --- |
+| `mvp-col-grow` | Claims whatever width is left over once every other column has taken the width it needs. |
+| `mvp-col-shrink` | Takes no more width than the column's own content needs, so a short code or date column never stretches to match a longer neighbour. |
+| `mvp-col-wrap` | Lets a cell's text wrap onto more than one line instead of stretching the column to fit it on one. |
+| `mvp-col-nowrap` | Keeps a cell's text on a single line rather than wrapping the row taller. On paper the cell wraps anyway, so that the column stays on the sheet. |
+| `mvp-col-max-xs` | Stops a column at an `8rem` maximum width once its text is allowed to wrap. |
+| `mvp-col-max-sm` | Stops a column at a `12rem` maximum width once its text is allowed to wrap. |
+| `mvp-col-max-md` | Stops a column at a `16rem` maximum width once its text is allowed to wrap. |
+| `mvp-col-max-lg` | Stops a column at a `24rem` maximum width once its text is allowed to wrap. |
+| `mvp-col-max-xl` | Stops a column at a `32rem` maximum width once its text is allowed to wrap. |
+
+Grow and shrink are opposites. Naming both on one column is a contradiction
+the stylesheet does not settle for you, so choose one.
+
+A table lays out with `table-layout: auto`, which settles each column's width
+across every cell in it, heading included. A heading longer than anything in
+the body wins, and `mvp-col-shrink` or `mvp-col-max-md` on the `td` alone then
+looks like it did nothing. Where a column's heading is the long part, name the
+class on both:
+
+```python
+sku = tables.Column(
+    attrs={"td": {"class": "mvp-col-shrink"}, "th": {"class": "mvp-col-shrink"}}
+)
+```
+
+The wrap classes are the exception. Headings wrap whatever the project default
+says, so a column is never widened by its own title. Name `mvp-col-nowrap` on
+the `th` yourself if a heading must stay on one line.
+
+### The project-wide wrap default
+
+Whether a column wraps when it names neither `mvp-col-wrap` nor
+`mvp-col-nowrap` is a project setting, in django-mvp's `MVP_CONFIG`:
+
+```python
+MVP_CONFIG = {
+    "table": {
+        "wrap": True,  # every column wraps unless it says mvp-col-nowrap
+    },
+}
+```
+
+The default is `False`, so a dense table keeps one row per record until you
+say otherwise. The column's own class wins, then this setting, then the
+default.
+
+### Columns that identify the row
+
+A column carrying the record's icon, its name or its reference does not hold
+one of the row's values. It says which row this is. Name those columns on the
+table's `Meta` and their body cells render as `<th scope="row">` instead of
+`<td>`:
+
+```python
+class SampleTable(tables.Table):
+    icon = tables.TemplateColumn(template_name="sample/icon.html", verbose_name="")
+    name = tables.Column()
+    depth = tables.Column()
+
+    class Meta:
+        row_headers = ("icon", "name")
+```
+
+A single name may be given on its own: `row_headers = "name"`. The cell keeps
+the column's `td` attributes, so a column loses none of its width behaviour by
+becoming a row header. Naming a column the table does not have raises
+`ImproperlyConfigured` when it renders, rather than being ignored.
+
+A screen reader announces the rest of the row against a row header, so
+"1250 metres" is read as the depth of the sample the header names. And
+daisyUI's `table-pin-cols` selects on exactly this markup, so a column
+declared here can be kept in view while a wide table scrolls sideways. Add
+that class to the table area to turn the pinning on:
+
+```django
+{% block page.content %}
+  <c-mvp-tables.django-table :table="table" class="flex-1 min-h-0 table-pin-cols" />
+{% endblock page.content %}
+```
+
+With
+[Cotton's context isolation](https://github.com/django-mvp/django-mvp/blob/main/docs/components.md#switching-on-cottons-context-isolation)
+switched on, pass the empty state's values on the tag as well, the way the
+packaged `table_view.html` does, or a table with no rows draws an empty state
+that knows nothing of the search and filters applied.
+
+With a column pinned, the footer row's cell under it is a row header as well,
+so a label such as "Total" stays at the leading edge with the column. On a
+narrow screen a pinned column is held to under half the width, and a longer
+value is cut with an ellipsis.
+
+### A column with no heading
+
+A column whose heading resolves to nothing renders an empty heading cell. The
+cell stays, so the column keeps its width and its position in the row, and an
+orderable column keeps the control that sorts by it. `verbose_name=""` is the
+usual way to say it.
+
+## Components
+
+| Component | Takes | Draws |
+| --- | --- | --- |
+| `c-mvp-tables.django-table` | `table`, `class`, `label`, `role` (default `region`) | The scrollable region around a django-tables2 table, with its heading and footer rows pinned. A table with no rows draws django-mvp's empty state in its body, from `empty_state`, `refinements`, `clear_refinements_url`, `directory`, `create_form` and `model_info`, read from the page when not passed |
+| `c-mvp-tables.toolbar` | slots `heading`, `title`, `actions`, `controls`, `note` and the default slot; `heading_above`, `storage_key`, `class` | The band above a full-page table: a bar that always shows and a panel under it that a button opens and closes |
+
+Give `c-mvp-tables.django-table` a distinct `label` on any page with more than
+one table.
+
+The template pack is `django_tables2/bootstrap5-mvp.html`. `table_view.html`
+uses it already. To draw a table of your own with it, name it on the table or
+in `DJANGO_TABLES2_TEMPLATE`:
+
+```python
+class ProductTable(tables.Table):
+    class Meta:
+        template_name = "django_tables2/bootstrap5-mvp.html"
+```
+
+## Printing
+
+A table page prints every row of the page being viewed, running across as many
+sheets as it needs, with the heading and footer rows repeated on each.
+
+A table fits the width of the paper with all of its columns. Its text and
+padding get smaller, and every cell wraps, inside a word if it has to,
+including a column that names `mvp-col-nowrap`. A table with many columns
+reads better printed in landscape. To leave a column off the printout, name
+`print:hidden` on each of its cells:
+
+```python
+class ProductTable(tables.Table):
+    barcode = tables.Column(
+        attrs={
+            "th": {"class": "print:hidden"},
+            "td": {"class": "print:hidden"},
+            "tf": {"class": "print:hidden"},
+        }
+    )
+```
 
 ## Contributing
 

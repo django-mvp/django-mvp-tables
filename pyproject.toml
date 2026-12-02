@@ -15,7 +15,11 @@ requires-python = ">=3.12,<4.0"
 # markup sits inside django-mvp's layout primitives and reads its colours from
 # the theme django-mvp supplies. Without it, whatever this renders arrives on
 # an unstyled page.
-dependencies = ["django>=5.2", "django-mvp>=0.42.1,<0.43"]
+dependencies = [
+    "django>=5.2",
+    "django-mvp>=0.42.1,<0.43",
+    "django-tables2>=3.0.0,<4",
+]
 keywords = ["django", "django-mvp", "cotton"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -85,6 +89,10 @@ addopts = [
     "--verbose",
     "--tb=short",
     "-ra",
+]
+markers = [
+    "e2e: drives a real browser; marked by tests/conftest.py, never by hand",
+    "slow: takes long enough to leave out of a quick run",
 ]
 # A browser test runs inside a greenlet with an event loop under it, and Django
 # refuses synchronous database work from an async context — so building the
@@ -161,3 +169,8 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # django-mvp supplies. Dropping it would leave every page unstyled while every
 # import still resolved.
 DEP002 = ["django-mvp"]
+
+[tool.forge.conformance]
+# These tests' subjects are the page and component templates under
+# mvp_tables/templates/, which have no Python module for a test to mirror.
+non-mirror-paths = ["tests/test_templates/"]

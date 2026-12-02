@@ -20,10 +20,15 @@ SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 
 # Own apps first so demo/templates/base.html wins over the libraries' copies.
-# A template here named after one django-mvp ships replaces it everywhere.
+# A template here named after one django-mvp ships replaces it everywhere, and
+# mvp_tables sits above mvp for the same reason: while django-mvp still ships
+# its own table templates, this package's are the ones that render.
 INSTALLED_APPS = [
     "demo",
     "mvp_tables",
+    "django_tables2",
+    # Draws the range filters' paired inputs from its own widget templates.
+    "django_filters",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -130,6 +135,7 @@ EASY_ICONS = {
         "packs": ["mvp.utils.BS5_ICONS"],
         "icons": {
             "overview": "bi bi-house",
+            "export": "bi bi-box-arrow-up",
         },
     },
 }

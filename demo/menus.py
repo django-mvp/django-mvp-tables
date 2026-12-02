@@ -12,5 +12,36 @@ AppMenu.extend(
             view_name="overview",
             extra_context={"label": "Overview", "icon": "overview"},
         ),
+        MenuItem(
+            name="table-pages",
+            extra_context={"label": "Table pages", "icon": "table"},
+            children=[
+                MenuItem(
+                    name="table-full",
+                    view_name="djangotables2",
+                    extra_context={"label": "Full-page table", "icon": "table"},
+                ),
+                MenuItem(
+                    name="table-custom-toolbar",
+                    view_name="table-custom-toolbar",
+                    extra_context={"label": "Custom toolbar", "icon": "table"},
+                ),
+                MenuItem(
+                    name="table-column-behaviour",
+                    view_name="table-column-behaviour",
+                    extra_context={"label": "Column behaviour", "icon": "table"},
+                ),
+                MenuItem(
+                    name="table-none",
+                    view_name="table-none",
+                    extra_context={"label": "No rows", "icon": "table"},
+                ),
+                MenuItem(
+                    name="table-bare",
+                    view_name="table-bare",
+                    extra_context={"label": "Bare table", "icon": "table"},
+                ),
+            ],
+        ),
     ]
 )

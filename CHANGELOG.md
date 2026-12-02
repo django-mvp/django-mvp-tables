@@ -24,4 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- The package, generated and not yet doing anything.
+- The django-tables2 table page from django-mvp 0.42: `MVPTableView`,
+  `MVPTableViewMixin`, the `table_view.html` page template, the
+  `django_tables2/bootstrap5-mvp.html` template pack, the `mvp-col-*` column
+  classes and the `MVP_CONFIG["table"]["wrap"]` setting, under the same
+  names. A project switching over changes its import from
+  `mvp.integrations.django_tables.views` to `mvp_tables.views` and adds
+  `"django_tables2"` and `"mvp_tables"` to `INSTALLED_APPS`, above `"mvp"`.
+  The README has the steps.
+- The table page's stylesheet arrives with the table. The template pack sends
+  it to the page's `<head>`, once per page, so there is nothing to link.
+- django-tables2 is a dependency (`>=3.0.0,<4`), so it no longer needs
+  installing separately.
+
+### Changed
+
+- Components moved to this package's namespace:
+  - `<c-mvp.addons.django-table>` is now `<c-mvp-tables.django-table>`
+  - `<c-mvp.page.table.toolbar>` is now `<c-mvp-tables.toolbar>`
+- The `table_cell_attrs`, `column_alignment_class` and `row_header_columns`
+  template tags load with `{% load mvp_tables %}` instead of `{% load mvp %}`.

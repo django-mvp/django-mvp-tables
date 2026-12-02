@@ -63,9 +63,9 @@ to run unless `DEBUG` is on.
 
 Components live at
 `mvp_tables/templates/cotton/mvp_tables/<name>.html`.
-Cotton maps a tag's first segment onto that directory, so
-`<c-mvp_tables.example>` resolves to
-`cotton/mvp_tables/example.html`.
+Cotton maps a tag's first segment onto that directory, turning each hyphen
+into an underscore, so `<c-mvp-tables.django-table>` resolves to
+`cotton/mvp_tables/django_table.html`. Write tags hyphenated.
 
 The directory name is load-bearing and fails quietly: a component Cotton cannot
 resolve renders as empty output rather than raising, so renaming the directory
