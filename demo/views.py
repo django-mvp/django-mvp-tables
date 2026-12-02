@@ -15,7 +15,10 @@ TITLE_LAYOUTS = ("default", "inline", "compact", "centred")
 
 
 class TitleLayoutFromQueryMixin:
-    """Let ``?title_layout=`` choose the page's title layout, so the demo can show each one."""
+    """Let ``?title_layout=`` choose the page's title layout.
+
+    The demo uses it to show each layout on the same table.
+    """
 
     def get_page_title_layout(self):
         """Return the layout named in the query string, or the page's own."""
@@ -43,7 +46,8 @@ class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
     page_title = "Products"
     page_eyebrow = "Catalogue"
     page_lead = "Every product, sortable by any column."
-    # A list page's filterset, sort included; the column headings sort, so the sort is dropped.
+    # A list page's filterset, sort included. The column headings sort the table,
+    # so the view drops the sort.
     filterset_class = ProductFilter
     toolbar_filters = ["q", "status", "category", "o"]
 

@@ -217,7 +217,10 @@ class TestTheToolbarOpensAndCloses:
         page.goto(f"{live_server.url}{TABLE_PAGE}")
         toggle = page.locator('[aria-controls="mvpTableToolbarPanel"]')
         controls = page.locator(".mvp-table-toolbar-controls")
-        middle = "el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; }"
+        middle = (
+            "el => { const r = el.getBoundingClientRect();"
+            " return r.top + r.height / 2; }"
+        )
         left = "el => el.getBoundingClientRect().left"
 
         assert controls.evaluate(middle) > toggle.evaluate(middle) + 10
@@ -299,7 +302,9 @@ FILTER_PANEL_MEASURES = """
         main: rect(main),
         layout: rect(document.querySelector('.mvp-page-layout')),
         toolbar: rect(document.querySelector('.mvp-table-toolbar')),
-        headers: document.querySelectorAll('.mvp-page-layout > .mvp-page-header').length,
+        headers: document.querySelectorAll(
+          '.mvp-page-layout > .mvp-page-header'
+        ).length,
         pagination: rect(pagination),
         asideScrollable: aside.scrollHeight > aside.clientHeight,
         asideScrollBefore: before,
@@ -368,10 +373,14 @@ class TestPrintingAWideTable:
 
         printed = page.evaluate("""
             () => {
-              const headings = [...document.querySelectorAll('.mvp-table-region thead th')];
+              const headings = [
+                ...document.querySelectorAll('.mvp-table-region thead th'),
+              ];
               return {
                 columns: headings.length,
-                rightmost: Math.max(...headings.map(th => th.getBoundingClientRect().right)),
+                rightmost: Math.max(
+                  ...headings.map(th => th.getBoundingClientRect().right)
+                ),
                 sheet: document.documentElement.clientWidth,
               };
             }

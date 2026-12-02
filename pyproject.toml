@@ -169,3 +169,8 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 # django-mvp supplies. Dropping it would leave every page unstyled while every
 # import still resolved.
 DEP002 = ["django-mvp"]
+
+[tool.forge.conformance]
+# These tests' subjects are the page and component templates under
+# mvp_tables/templates/, which have no Python module for a test to mirror.
+non-mirror-paths = ["tests/test_templates/"]

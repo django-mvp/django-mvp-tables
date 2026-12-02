@@ -7,7 +7,10 @@ from demo.models import Product
 
 
 class ProductTable(tables.Table):
-    """Every product, one column per field, with a footer row and a pinned first column."""
+    """Every product, one column per field.
+
+    Has a footer row and a pinned first column.
+    """
 
     # A footer label, so the page shows the footer row pinned to the bottom of
     # the table area alongside the pinned heading.

@@ -64,6 +64,12 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         none, so a view that set neither ``paginate_by`` nor
         ``table_pagination`` was paginated at a size it had never chosen.
         Here that means no pagination at all.
+
+        Args:
+            table: The table being built.
+
+        Returns:
+            django-tables2's pagination options, or ``False`` for none.
         """
         if self.table_pagination is None and self.get_paginate_by(table.data) is None:
             return False
@@ -100,6 +106,13 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         prefetch on it run again for the second slice. The table's page is
         also the ordered one, since a column sort is applied when the table
         is built, after the list view would have taken its slice.
+
+        Args:
+            queryset: The view's rows.
+            page_size: The page size the list view would have used. Unused.
+
+        Returns:
+            Django's paginator tuple with no paginator and no page.
         """
         return None, None, queryset, False
 
@@ -110,6 +123,12 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         so measuring that queryset would load every row of the table to
         count them. The table counts its own data with one query, and its
         paginator reuses the answer.
+
+        Args:
+            context: The page context, holding the built table.
+
+        Returns:
+            The number of rows in the table, across every page.
         """
         return len(context["table"].rows)
 
@@ -155,7 +174,8 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         context = super().get_context_data(**kwargs)
         table = context["table"]
         context["table_sort"] = self.request.GET.get(table.prefixed_order_by_field, "")
-        # A table with pagination turned off has no page, and then neither does the view.
+        # A table with pagination turned off has no page, and then neither does
+        # the view.
         page = getattr(table, "page", None)
         if page is not None:
             context["paginator"] = page.paginator

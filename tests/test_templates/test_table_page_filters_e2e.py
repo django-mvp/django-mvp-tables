@@ -143,7 +143,8 @@ class TestATablePageIsOnThePage:
 
         fills = page.evaluate("""
             () => {
-              const fill = sel => getComputedStyle(document.querySelector(sel)).backgroundColor;
+              const fill = sel =>
+                getComputedStyle(document.querySelector(sel)).backgroundColor;
               return {
                 page: getComputedStyle(document.documentElement).backgroundColor,
                 toolbar: fill('.mvp-table-toolbar'),
