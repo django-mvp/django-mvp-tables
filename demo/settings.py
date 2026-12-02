@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "mvp",
     "mvp_layout",
+    "object_preferences",
     # The components django-mvp's own templates are built from. Below "mvp",
     # so a component both of them have is django-mvp's.
     "daisy_cotton",
@@ -49,6 +50,9 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# django-mvp keeps each person's display preferences on the user model.
+AUTH_USER_MODEL = "demo.User"
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -58,6 +62,8 @@ MIDDLEWARE = [
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Below authentication, because it reads the signed-in user's preferences.
+    "mvp.middleware.PreferencesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Last, because it rewrites the response body to insert its script tag and
