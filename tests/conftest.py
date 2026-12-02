@@ -45,3 +45,22 @@ def chromium():
                 pytrace=False,
             )
         pytest.skip(unavailable)
+
+
+@pytest.fixture
+def product(db):
+    from tests.factories import ProductFactory
+
+    return ProductFactory()
+
+
+def pytest_collection_modifyitems(config, items):
+    """Mark every browser test ``e2e``.
+
+    A test is a browser test when its fixtures reach Playwright's ``browser``.
+    Marking here means a new browser test cannot miss the marker, and
+    ``pytest -m "not e2e"`` is the whole suite without them.
+    """
+    for item in items:
+        if "browser" in item.fixturenames:
+            item.add_marker(pytest.mark.e2e)
