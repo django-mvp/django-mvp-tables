@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-02
+
 ### Added
 
 - The django-tables2 table page from django-mvp 0.42: `MVPTableView`,
