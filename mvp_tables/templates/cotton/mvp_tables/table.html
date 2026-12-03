@@ -1,41 +1,39 @@
-{# @description A table in a box laid out by a layout code, the way django-mvp's card and dialog take a view: a header with the title, the toolbar and the controls, the filters in a sidebar, the table as the page, and the pager as the footer. The same component goes on a full page, in a card or in a dialog. #}
+{# @description The table layout: a django-tables2 table with its title bar, toolbar, filter panel and pager, arranged by a layout code. It draws the shape and nothing round it, so it sits on whatever surface it is placed on: put it in a <c-card> for a card, in an empty <c-modal> for a dialog, or straight on a page. #}
 {# @prop table:text | required | description:"The django-tables2 Table instance to render." #}
-{# @prop view:text | default:"hHh lpR fFf" | description:"The layout code. The header and footer stay in view while the rows scroll; the right sidebar holds the filters." #}
-{# @prop filters_as:select['drawer','beside'] | default:"drawer" | description:"drawer keeps the filters in a drawer over the table at every width, opened from the Filters button. beside puts them in a column next to the table once the box is wide enough, and a drawer below that." #}
-{# @prop filters_breakpoint:select['md','lg','xl','2xl'] | default:"lg" | description:"With filters_as=beside, the box width from which the filters sit beside the table." #}
-{# @prop filter_count:number | description:"How many of the drawer's filters are applied, drawn as a badge on the Filters button." #}
-{# @prop title:text | description:"The heading in the box's header. Leave empty when the page above already names the table." #}
-{# @prop height:text | description:"The box's height, such as 32rem. Unset, the box is as tall as its rows; set, the rows scroll inside it." #}
-{# @prop fill:boolean | description:"Fill the height of the element it sits in, for a table that is the whole page." #}
-{# @prop flush:boolean | description:"Drop the box's border, radius and shadow, for a table already inside a card or a dialog." #}
-{# @prop label:text | description:"Accessible name of the scroll region." #}
+{# @prop title:text | description:"The title, at the start of the title bar." #}
+{# @prop view:text | default:"hHh lpR fFf" | description:"The layout code. The head and the pager bar stay in view while the body scrolls; the right sidebar is the filter panel." #}
+{# @prop filters_as:select['drawer','beside'] | default:"drawer" | description:"drawer: the filter panel is a drawer over the table at every width, opened from the Filters button. beside: a column next to the table once the layout is wide enough, a drawer below that." #}
+{# @prop filters_breakpoint:select['md','lg','xl','2xl'] | default:"lg" | description:"With filters_as=beside, the layout width from which the filter panel is a column." #}
+{# @prop filter_count:number | description:"How many of the filter panel's filters are applied, drawn as a badge on the Filters button." #}
+{# @prop height:text | description:"A fixed height, such as 32rem; the body scrolls inside it. Unset, the layout is as tall as its rows, or as tall as its container allows when that container is a flex column with a height." #}
+{# @prop label:text | description:"Accessible name of the scrolling body. Give each table on a page its own." #}
 {# @prop id:text | description:"Id of the layout. Generated when not given." #}
-{# @prop class:text | description:"Extra classes on the box." #}
-{# @slot:meta Anything beside the heading, such as the result count. #}
-{# @slot:actions Buttons at the end of the header, such as Add. Always in view. #}
-{# @slot:toolbar Search and the filters that sit in the header. A row of its own under the title. #}
-{# @slot:filters The fields in the filter sidebar. With none, there is no sidebar and no Filters button. #}
-{# @slot:filters_footer Apply and Clear, at the bottom of the filter sidebar. #}
-{# @slot:footer The pager, under the rows. #}
+{# @prop class:text | description:"Extra classes on the root." #}
+{# @slot:badges The row count or a status, just after the title. #}
+{# @slot:actions Buttons such as Add, at the end of the title bar, before Filters. #}
+{# @slot:toolbar Search and the toolbar filters, a row under the title bar. #}
+{# @slot:filter_panel The fields in the filter panel. With none, there is no filter panel and no Filters button. #}
+{# @slot:filter_panel_footer Apply and Clear, at the foot of the filter panel. #}
+{# @slot:pager The pager, in the pager bar under the body. #}
 {% load i18n static mvp mvp_layout %}
 <c-portal to="head">
   <link rel="stylesheet" href="{% static 'mvp_tables/tables.css' %}" />
 </c-portal>
 {% comment %}The slots are declared too, so a variable of the same name on the page around the component never stands in for one that was not given.{% endcomment %}
-<c-vars table view="hHh lpR fFf" filters_as="drawer" filters_breakpoint="lg" filter_count title height fill flush label id class meta="" actions="" toolbar="" filters="" filters_footer="" footer="" />
+<c-vars table title view="hHh lpR fFf" filters_as="drawer" filters_breakpoint="lg" filter_count height label id class badges="" actions="" toolbar="" filter_panel="" filter_panel_footer="" pager="" />
 {% if not id %}{% layout_uid "table" as id %}{% endif %}
-<div class="mvp-table mvp-box-layout{% if fill %} mvp-table-fill{% endif %}{% if flush %} mvp-table-flush{% endif %} {{ class }}" {{ attrs }}>
-  <c-layout :view="view" container :id="id" class="mvp-table-layout" style="{% if height %}height: {{ height }}{% endif %}">
-    {% if title or meta|slot_is_empty is False or actions|slot_is_empty is False or toolbar|slot_is_empty is False or filters|slot_is_empty is False %}
-      <c-layout.header class="mvp-table-header">
+<div class="mvp-table {{ class }}" {{ attrs }}>
+  <c-layout :view="view" container :id="id" style="{% if height %}height: {{ height }}{% endif %}">
+    {% if title or badges|slot_is_empty is False or actions|slot_is_empty is False or toolbar|slot_is_empty is False or filter_panel|slot_is_empty is False %}
+      <c-layout.header class="mvp-table-top">
         <div class="mvp-table-titlebar">
           <div class="mvp-table-heading">
-            {% if title %}<h2 class="mvp-table-title-text">{{ title }}</h2>{% endif %}
-            {{ meta }}
+            {% if title %}<h2 class="mvp-table-title">{{ title }}</h2>{% endif %}
+            {{ badges }}
           </div>
           <div class="mvp-table-actions">
             {{ actions }}
-            {% if filters|slot_is_empty is False %}
+            {% if filter_panel|slot_is_empty is False %}
               <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
                 <c-icon name="filter" aria-hidden="true" />
                 <span class="max-sm:sr-only">{% trans "Filters" %}</span>
@@ -44,13 +42,13 @@
             {% endif %}
           </div>
         </div>
-        {% if toolbar|slot_is_empty is False %}<div class="mvp-table-toolbar-row">{{ toolbar }}</div>{% endif %}
+        {% if toolbar|slot_is_empty is False %}<div class="mvp-table-toolbar">{{ toolbar }}</div>{% endif %}
       </c-layout.header>
     {% endif %}
-    <c-layout.page class="mvp-table-page-area">
+    <c-layout.page>
       <c-mvp-tables.django-table :table="table" :label="label" class="mvp-table-scroll" />
     </c-layout.page>
-    {% if filters|slot_is_empty is False %}
+    {% if filter_panel|slot_is_empty is False %}
       <c-layout.sidebar side="right"
                         label="{% trans "Filters" %}"
                         view="HbF"
@@ -58,21 +56,21 @@
                         :breakpoint="filters_breakpoint"
                         drawer-width="22rem"
                         width="18rem"
-                        class="mvp-table-filters">
-        <c-layout.header class="mvp-table-filters-head">
-          <span class="mvp-table-filters-title">{% trans "Filters" %}</span>
+                        class="mvp-table-filter-panel">
+        <c-layout.header class="mvp-table-filter-panel-head">
+          <span class="mvp-table-filter-panel-title">{% trans "Filters" %}</span>
           <button type="button" class="btn btn-ghost btn-sm btn-square" data-mvpl-close aria-label="{% trans "Close filters" %}">
             <c-icon name="x" aria-hidden="true" />
           </button>
         </c-layout.header>
-        <c-layout.body class="mvp-table-filters-body">{{ filters }}</c-layout.body>
-        {% if filters_footer|slot_is_empty is False %}
-          <c-layout.footer class="mvp-table-filters-foot">{{ filters_footer }}</c-layout.footer>
+        <c-layout.body class="mvp-table-filter-panel-body">{{ filter_panel }}</c-layout.body>
+        {% if filter_panel_footer|slot_is_empty is False %}
+          <c-layout.footer class="mvp-table-filter-panel-foot">{{ filter_panel_footer }}</c-layout.footer>
         {% endif %}
       </c-layout.sidebar>
     {% endif %}
-    {% if footer|slot_is_empty is False %}
-      <c-layout.footer class="mvp-table-footer">{{ footer }}</c-layout.footer>
+    {% if pager|slot_is_empty is False %}
+      <c-layout.footer class="mvp-table-pager-bar">{{ pager }}</c-layout.footer>
     {% endif %}
   </c-layout>
 </div>

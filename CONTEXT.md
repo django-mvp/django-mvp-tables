@@ -28,9 +28,9 @@ ordering and its row data. This package draws a table and never defines one.
 _Avoid_: grid, datatable.
 
 **Table page**:
-A page whose results are a table rather than a list of rows: the toolbar and
-filter panel django-mvp draws for a list page, the table in a region that
-scrolls on its own, and the pager. One table per page.
+A page whose results are a table: django-mvp's standard page with one table
+layout as its content, in a card (`table_view.html`) or filling the page
+(`table_view_fill.html`). One table per page.
 _Avoid_: table view (that is the class, below), grid page.
 
 **Table view**:
@@ -38,6 +38,39 @@ The class-based view that serves a table page. It combines django-mvp's list
 view behaviour (filterset, toolbar, page chrome) with django-tables2's
 `SingleTableMixin`. Ordering and page size belong to the table, not the view.
 _Avoid_: list view (django-mvp's view that draws rows, not a table).
+
+**Table layout**:
+The component `<c-mvp-tables.table>`: a table with its title bar, toolbar,
+filter panel and pager, arranged by a django-mvp-layout layout code. It draws
+no surface of its own. What it is placed in gives it one: a card, a dialog, or
+the page.
+_Avoid_: table box, table card (a card is one place it can go).
+
+**Title bar**:
+The top row of a table layout: the title, its badges (such as the row count),
+then the actions and the Filters button at the far end.
+_Avoid_: table header (that is the header row).
+
+**Toolbar**:
+As in django-mvp: the search and the filters kept in view, here a row under
+the title bar.
+
+**Header row**:
+The row of column headings. It stays at the top of the body while the rows
+scroll, and a heading is clicked to sort.
+_Avoid_: table header used for the title bar.
+
+**Body**:
+The rows. The only part of a table layout that scrolls.
+
+**Footer row**:
+The row of totals under the rows. It stays at the bottom of the body.
+_Avoid_: footer used for the pager.
+
+**Filter panel**:
+As in django-mvp: the filters not kept in view. In a table layout it is a
+drawer, or a column beside the body on a wide layout, and the Filters button
+opens it.
 
 **Template pack**:
 The django-tables2 template this package supplies, which draws a table in

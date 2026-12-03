@@ -233,12 +233,6 @@
   width: auto;
 }
 
-/* No gap between the bands of a full-page table: the toolbar, the table and
-   the pager meet, and only the table between them scrolls. */
-.mvp-table-layout {
-  gap: 0;
-}
-
 
 /* On paper the table is laid out in full and flows across as many sheets as
    it needs. A table region scrolls sideways on screen, and paper can't: a
@@ -266,51 +260,56 @@
 }
 
 
-/* The table box (<c-mvp-tables.table>). A table is a raised surface, base-100,
-   on the page's base-200, as django-mvp gives cards and dialogs: a line round
-   it, the theme's box radius and a light shadow. Inside it, the header and
-   the pager share the box's ground, and the heading and footer rows sit a
-   step down, between base-100 and base-200, so the columns read as a band of
-   their own in every theme. Every colour is a theme variable, so a theme
-   that moves base-100, base-200 or the line moves the table with it. */
+/* The table layout (<c-mvp-tables.table>). It draws the table's shape and
+   nothing round it: no background, border, radius or shadow. Whatever it is
+   placed in gives it a surface, so a card makes it a card and a dialog makes
+   it a dialog, and on a page it sits on the page.
+
+   The cells that stick (the header row, the footer row and a pinned column)
+   need an opaque ground so the rows slide under them. --mvp-table-surface is
+   that ground: the page's colour by default, base-100 inside a card or a
+   dialog. A host that puts the table on another surface sets the variable on
+   it. The heading and footer rows sit a step down from the surface. */
 .mvp-table {
+  --mvp-table-surface: var(--root-bg, var(--color-base-200));
   --mvp-table-line: var(--color-line, color-mix(in oklab, var(--color-base-300) 85%, var(--color-base-content)));
-  --mvp-table-head-bg: color-mix(in oklab, var(--color-base-300) 40%, var(--color-base-100));
-  background-color: var(--color-base-100);
-  color: var(--color-base-content);
-  border: 1px solid var(--mvp-table-line);
-  border-radius: var(--radius-box);
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --mvp-table-head-bg: color-mix(in oklab, var(--color-base-300) 40%, var(--mvp-table-surface));
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-
-.mvp-table.mvp-table-flush {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-/* Filling the element it sits in, for a table that is the whole page. */
-.mvp-table.mvp-table-fill {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  height: 100%;
+}
+
+:is(.card, .modal-box) .mvp-table {
+  --mvp-table-surface: var(--color-base-100);
+}
+
+/* A card or a dialog that holds the table as its content lays it out as a
+   column, so the table takes the height the card or the dialog box is given
+   and its body scrolls inside it. */
+:is(.card, .modal-box):has(> .mvp-table) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Inside the layout the region's own base-100 (its ground and the pinned
+   column's cells) is the surface the table sits on. */
+.mvp-table .mvp-table-region {
+  --color-base-100: var(--mvp-table-surface);
 }
 
 .mvp-table > .mvpl {
   flex: 1 1 auto;
   min-height: 0;
   --mvpl-line: var(--mvp-table-line);
-  --mvpl-sidebar-bg: var(--color-base-100);
+  --mvpl-sidebar-bg: var(--mvp-table-surface);
 }
 
-/* The rows are the only thing that scrolls: the grid holds still and hands
-   the page area whatever height the header and the pager leave, and the scroll
-   region inside it scrolls both ways, so the heading row stays pinned. A box
-   with no height grows with its rows and nothing scrolls. */
+/* The body is the only part that scrolls: the grid holds still and hands the
+   body whatever height the top and the pager bar leave, and the scroll
+   region inside it scrolls both ways, so the header row stays pinned. With
+   no height the layout grows with its rows and nothing scrolls. */
 .mvp-table > .mvpl > .mvpl-grid {
   overflow: hidden;
 }
@@ -326,14 +325,15 @@
   min-height: 0;
 }
 
-/* The header: the heading and the actions on one row, the toolbar under it. */
-.mvp-table > .mvpl > .mvpl-grid > .mvp-table-header {
+/* The top: the title bar, with the toolbar under it. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-top {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
   border-bottom: 1px solid var(--mvp-table-line);
-  background-color: var(--color-base-100);
+  background: none;
+  box-shadow: none;
 }
 
 .mvp-table-titlebar {
@@ -353,15 +353,10 @@
   min-width: 0;
 }
 
-.mvp-table-title-text {
+.mvp-table-heading > .mvp-table-title {
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.75rem;
-}
-
-.mvp-table-heading :is(p, span, div):not(.badge) {
-  font-size: 0.875rem;
-  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
 
 .mvp-table-actions {
@@ -371,13 +366,13 @@
   margin-inline-start: auto;
 }
 
-.mvp-table-toolbar-row {
+.mvp-table-toolbar {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.mvp-table-toolbar-row:has(> :only-child:empty) {
+.mvp-table-toolbar:has(> :only-child:empty) {
   display: none;
 }
 
@@ -394,7 +389,7 @@
   max-width: 28rem;
 }
 
-/* The column headings: small, set apart by weight and colour rather than size. */
+/* The header row: small, set apart by weight and colour rather than size. */
 .mvp-table .mvp-table-region thead th {
   font-size: 0.75rem;
   font-weight: 600;
@@ -431,20 +426,20 @@
   padding-inline-end: 1rem;
 }
 
-/* The pager, under the rows. */
-.mvp-table > .mvpl > .mvpl-grid > .mvp-table-footer {
+/* The pager bar, under the body. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-pager-bar {
   padding: 0.5rem 1rem;
   border-top: 1px solid var(--mvp-table-line);
-  background-color: var(--color-base-100);
+  background: none;
   box-shadow: none;
 }
 
-/* The filter sidebar: its heading, the fields, and Apply and Clear at its foot. */
-.mvp-table-filters > .mvpl-panel {
+/* The filter panel: its heading, the fields, and Apply and Clear at its foot. */
+.mvp-table-filter-panel > .mvpl-panel {
   border-inline-start: 1px solid var(--mvp-table-line);
 }
 
-.mvp-table-filters-head {
+.mvp-table-filter-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -452,19 +447,19 @@
   padding: 0.75rem 0.75rem 0.5rem 1rem;
 }
 
-.mvp-table-filters-title {
+.mvp-table-filter-panel-title {
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.mvp-table-filters-body {
+.mvp-table-filter-panel-body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   padding: 0 1rem 1rem;
 }
 
-.mvp-table-filters-foot {
+.mvp-table-filter-panel-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -473,38 +468,31 @@
   border-top: 1px solid var(--mvp-table-line);
 }
 
-/* On a table page the box is at most as tall as the screen under the app
-   header, so the title scrolls away and the table then takes the whole view,
-   its heading row and pager in sight. A short table is as tall as its rows. */
-.mvp-table-page .mvp-table-page-region > .mvp-table {
+
+/* The table page (table_view.html) puts the table in a card. The card is at
+   most as tall as the screen under the app header, so the page title scrolls
+   away and the table then takes the whole view, its heading row and pager bar
+   in sight. A short table is as tall as its rows. */
+.mvp-table-page-card {
+  display: flex;
+  flex-direction: column;
   max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 2.5rem);
 }
 
 /* Under lg the mobile dock takes the bottom of the screen too. */
 @media (width < 64rem) {
-  .mvp-table-page .mvp-table-page-region > .mvp-table {
+  .mvp-table-page-card {
     max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 7rem);
   }
 }
 
-/* A table that fills the page (table_view_fill.html): the box meets the
-   shell's edges, takes the whole height under the app header, and draws no
-   border, radius or shadow of its own. The header, the rows and the pager
-   keep their lines, so the structure is the same as in a card. */
+/* The fill page (table_view_fill.html) puts the table straight on the page,
+   meeting the shell's edges and taking all the height under the app header. */
 .mvp-table-page-fill .mvp-table-page-region {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.mvp-table-page.mvp-table-page-fill .mvp-table-page-region > .mvp-table {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .mvp-table-page-fill .mvp-table > .mvpl {

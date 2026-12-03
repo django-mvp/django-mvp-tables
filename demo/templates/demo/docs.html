@@ -1,0 +1,175 @@
+{% extends "page_view.html" %}
+{% comment %}
+  How the table layout and the table view are used and configured. Plain
+  sections, with the parts of a table layout drawn as a labelled outline.
+{% endcomment %}
+{% block page.content %}
+  <style>
+    .doc-parts { display: grid; gap: 0; border: 1px dashed var(--color-line, currentColor); font-size: .875rem; max-width: 46rem; }
+    .doc-parts > div { padding: .5rem .75rem; border-bottom: 1px dashed var(--color-line, currentColor); display: flex; justify-content: space-between; gap: 1rem; }
+    .doc-parts > div:last-child { border-bottom: 0; }
+    .doc-parts, .doc-table, .doc-code { margin-block: .75rem 1rem; }
+    .doc-parts b { font-weight: 600; }
+    .doc-parts code { opacity: .7; }
+    .doc-parts .doc-top { flex-direction: column; background: color-mix(in oklab, var(--color-primary) 8%, transparent); }
+    .doc-parts .doc-top > div { display: flex; justify-content: space-between; gap: 1rem; }
+    .doc-parts .doc-sticky { background: color-mix(in oklab, var(--color-base-300) 50%, transparent); }
+    .doc-parts .doc-body { min-height: 5rem; align-items: center; }
+    .doc-code { background: var(--color-base-300); border-radius: var(--radius-box); padding: .75rem 1rem; overflow-x: auto; font-size: .8125rem; line-height: 1.5; max-width: 52rem; }
+    .doc-table { font-size: .875rem; max-width: 52rem; }
+    .doc-table th { text-align: start; font-weight: 600; }
+    .doc-table :is(th, td) { padding: .375rem .75rem .375rem 0; vertical-align: top; border-bottom: 1px solid var(--color-line, var(--color-base-300)); }
+  </style>
+
+  <c-mvp.section title="The parts of a table" icon="table">
+    <c-mvp.text>
+      These are the names for each part of a table layout. The slot or prop that fills each part is in grey.
+    </c-mvp.text>
+    <div class="doc-parts" aria-label="The parts of a table layout">
+      <div class="doc-top">
+        <div><span><b>Title bar</b>: title, badges … actions, Filters button</span><code>title · badges · actions</code></div>
+        <div><span><b>Toolbar</b>: search and the toolbar filters</span><code>toolbar</code></div>
+      </div>
+      <div class="doc-sticky"><span><b>Header row</b>: the column headings, click to sort. Stays in view.</span><code>the Table's columns</code></div>
+      <div class="doc-body"><span><b>Body</b>: the rows. The only part that scrolls.</span><code>the Table's data</code></div>
+      <div class="doc-sticky"><span><b>Footer row</b>: totals. Stays in view.</span><code>column footers</code></div>
+      <div><span><b>Pager</b>: “Showing 1–25 of 60” and the pages</span><code>pager</code></div>
+    </div>
+    <c-mvp.text>
+      The <b>filter panel</b> opens from the Filters button, on the right. It is a drawer over the table, or a column beside the body on a wide layout. Its fields fill the <code>filter_panel</code> slot, and Apply and Clear fill <code>filter_panel_footer</code>.
+    </c-mvp.text>
+    <c-mvp.text>
+      The whole thing is the <b>table layout</b>, <code>&lt;c-mvp-tables.table&gt;</code>. A <b>table</b> is the django-tables2 <code>Table</code> class you write, with its columns and data. A <b>table page</b> is a page whose content is one table layout, and the <b>table view</b> is the class that serves it.
+    </c-mvp.text>
+  </c-mvp.section>
+
+  <c-mvp.section title="Where it sits decides how it looks" icon="layers">
+    <c-mvp.text>
+      The table layout draws the parts and the lines between them, and nothing round them: no background, border, corner radius or shadow. It takes its look from what you put it in.
+    </c-mvp.text>
+    <table class="doc-table">
+      <thead><tr><th>To get</th><th>Put it</th></tr></thead>
+      <tbody>
+        <tr><td>A card</td><td>inside <code>&lt;c-card&gt;</code>, with nothing else in the card</td></tr>
+        <tr><td>A dialog</td><td>inside an empty <code>&lt;c-modal content_class="p-0"&gt;</code></td></tr>
+        <tr><td>A table on the page</td><td>straight on the page</td></tr>
+        <tr><td>A table filling the page</td><td>on the fill page template, below</td></tr>
+      </tbody>
+    </table>
+    <c-mvp.text>
+      The header row, the footer row and a pinned column need a solid background so the rows slide under them. They take it from <code>--mvp-table-surface</code>: the page's colour on a page, and base-100 in a card or a dialog. On any other surface, set that variable on the element you put the table in.
+    </c-mvp.text>
+    <pre class="doc-code"><code>{% verbatim %}&lt;c-card&gt;
+  &lt;c-mvp-tables.table :table="low_stock" title="Low stock" label="Low stock" /&gt;
+&lt;/c-card&gt;
+
+&lt;c-modal id="featured_dialog" size="xl" content_class="p-0"&gt;
+  &lt;c-mvp-tables.table :table="featured" title="Featured products"&gt;
+    &lt;c-slot name="actions"&gt;
+      &lt;c-button size="sm" ghost text="Close" type="button" onclick="featured_dialog.close()" /&gt;
+    &lt;/c-slot&gt;
+  &lt;/c-mvp-tables.table&gt;
+&lt;/c-modal&gt;{% endverbatim %}</code></pre>
+    <c-mvp.text>
+      All three are on the <a class="link" href="{% url 'table-anywhere' %}">Tables anywhere</a> page.
+    </c-mvp.text>
+  </c-mvp.section>
+
+  <c-mvp.section title="Using the component" icon="code">
+    <c-mvp.text>
+      Pass it a django-tables2 table. Everything else is optional, and a part with nothing to show is left out: no title and no slots gives just the header row, the body and the footer row.
+    </c-mvp.text>
+    <table class="doc-table">
+      <thead><tr><th>Prop</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>table</code></td><td></td><td>The django-tables2 table. Required.</td></tr>
+        <tr><td><code>title</code></td><td></td><td>The title, at the start of the title bar.</td></tr>
+        <tr><td><code>height</code></td><td></td><td>A fixed height, such as <code>24rem</code>. The body scrolls inside it. Unset, the table is as tall as its rows, or as tall as its card or dialog lets it be.</td></tr>
+        <tr><td><code>filters_as</code></td><td><code>drawer</code></td><td><code>drawer</code>: the filter panel is a drawer at every width. <code>beside</code>: a column next to the body once the layout is wide enough.</td></tr>
+        <tr><td><code>filters_breakpoint</code></td><td><code>lg</code></td><td>With <code>beside</code>, the layout width the column starts at.</td></tr>
+        <tr><td><code>filter_count</code></td><td></td><td>How many of the filter panel's filters are applied, shown as a badge on the Filters button.</td></tr>
+        <tr><td><code>label</code></td><td></td><td>Accessible name of the body. Give each table on a page its own.</td></tr>
+        <tr><td><code>view</code></td><td><code>hHh lpR fFf</code></td><td>The django-mvp-layout layout code. Rarely changed.</td></tr>
+        <tr><td><code>id</code>, <code>class</code></td><td></td><td>On the layout and on the root element.</td></tr>
+      </tbody>
+    </table>
+    <table class="doc-table">
+      <thead><tr><th>Slot</th><th>Part</th><th>Usually holds</th></tr></thead>
+      <tbody>
+        <tr><td><code>badges</code></td><td>title bar, after the title</td><td>the row count</td></tr>
+        <tr><td><code>actions</code></td><td>title bar, at the end</td><td>Add, Export, Close</td></tr>
+        <tr><td><code>toolbar</code></td><td>toolbar</td><td>the search and toolbar filters form</td></tr>
+        <tr><td><code>filter_panel</code></td><td>filter panel</td><td>the other filter fields. Also adds the Filters button.</td></tr>
+        <tr><td><code>filter_panel_footer</code></td><td>filter panel, at its foot</td><td>Apply and Clear</td></tr>
+        <tr><td><code>pager</code></td><td>pager</td><td><code>&lt;c-mvp.page.list.footer&gt;</code></td></tr>
+      </tbody>
+    </table>
+    <pre class="doc-code"><code>{% verbatim %}&lt;c-mvp-tables.table :table="recent" title="Newest products" label="Newest products" height="24rem"&gt;
+  &lt;c-slot name="badges"&gt;&lt;span class="badge badge-sm badge-soft badge-neutral"&gt;6&lt;/span&gt;&lt;/c-slot&gt;
+  &lt;c-slot name="actions"&gt;&lt;c-button size="sm" text="View all" href="/products/" /&gt;&lt;/c-slot&gt;
+&lt;/c-mvp-tables.table&gt;{% endverbatim %}</code></pre>
+  </c-mvp.section>
+
+  <c-mvp.section title="Using the table view" icon="list">
+    <c-mvp.text>
+      <code>MVPTableView</code> serves a table page. It is django-mvp's list view with django-tables2's <code>SingleTableMixin</code>: you give it a model, a table class, a filterset and the page's title, and it fills every part of the table layout for you.
+    </c-mvp.text>
+    <pre class="doc-code"><code>from mvp_tables.views import MVPTableView
+
+class ProductTableView(MVPTableView):
+    model = Product
+    table_class = ProductTable
+    filterset_class = ProductFilter
+    toolbar_filters = ["q", "status", "category"]   # in the toolbar; the rest go in the filter panel
+    paginate_by = 25
+    show_create_action = True                       # Add, in the title bar
+    create_form_class = ProductForm                 # Add opens this form in a dialog
+    page_title = "Products"                         # also the table's title
+    page_eyebrow = "Catalogue"
+    page_lead = "Every product, sortable by any column."
+    table_filters_as = "drawer"                     # or "beside"</code></pre>
+    <table class="doc-table">
+      <thead><tr><th>Attribute</th><th>Fills</th></tr></thead>
+      <tbody>
+        <tr><td><code>table_class</code>, <code>model</code> or <code>queryset</code></td><td>header row, body, footer row</td></tr>
+        <tr><td><code>page_title</code></td><td>the page's title and the title in the title bar</td></tr>
+        <tr><td><code>page_eyebrow</code>, <code>page_lead</code></td><td>the page's title area, above the card</td></tr>
+        <tr><td>the row count</td><td>the badge after the title</td></tr>
+        <tr><td><code>show_create_action</code>, <code>create_form_class</code></td><td>Add, in the title bar</td></tr>
+        <tr><td><code>filterset_class</code>, <code>toolbar_filters</code></td><td>the toolbar gets the filters <code>toolbar_filters</code> names, the filter panel gets the rest</td></tr>
+        <tr><td><code>table_filters_as</code></td><td>the filter panel as a drawer or beside</td></tr>
+        <tr><td><code>paginate_by</code></td><td>the pager</td></tr>
+      </tbody>
+    </table>
+    <c-mvp.text>
+      Two page templates draw the same table layout. Only what it sits in changes.
+    </c-mvp.text>
+    <table class="doc-table">
+      <thead><tr><th>Template</th><th>Looks like</th><th>Choose it with</th></tr></thead>
+      <tbody>
+        <tr><td><code>table_view.html</code></td><td>django-mvp's standard page: eyebrow, title and lead, then the table in a card. <a class="link" href="{% url 'djangotables2' %}">Example</a></td><td>the default</td></tr>
+        <tr><td><code>table_view_fill.html</code></td><td>the table straight on the page, filling it edge to edge, like an application screen. <a class="link" href="{% url 'table-fill' %}">Example</a></td><td><code>template_name = "table_view_fill.html"</code></td></tr>
+      </tbody>
+    </table>
+    <c-mvp.text>
+      To change one part of a table page, extend the template and override its block. Each block fills the part of the same name.
+    </c-mvp.text>
+    <table class="doc-table">
+      <thead><tr><th>Block</th><th>Part</th></tr></thead>
+      <tbody>
+        <tr><td><code>page.summary</code></td><td>badges: the row count</td></tr>
+        <tr><td><code>page.table_actions</code></td><td>actions: Add</td></tr>
+        <tr><td><code>page.filters</code>, <code>page.refinements</code></td><td>toolbar: the filter form, and the filters applied</td></tr>
+        <tr><td><code>page.filter_fields</code></td><td>filter panel</td></tr>
+        <tr><td><code>page.pagination</code></td><td>pager</td></tr>
+        <tr><td><code>page.table</code></td><td>the whole table layout</td></tr>
+        <tr><td><code>page.table_container</code></td><td>what the table layout sits in: the card</td></tr>
+      </tbody>
+    </table>
+    <pre class="doc-code"><code>{% verbatim %}{% extends "table_view.html" %}
+{% block page.table_actions %}
+  {{ block.super }}
+  &lt;c-button size="sm" text="Export" icon="download" href="?export=csv" /&gt;
+{% endblock %}{% endverbatim %}</code></pre>
+  </c-mvp.section>
+{% endblock page.content %}

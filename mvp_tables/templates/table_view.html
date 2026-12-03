@@ -1,13 +1,11 @@
 {% extends "page_view.html" %}
 {% load i18n static crispy_forms_tags %}
 {% comment %}
-  A table page is django-mvp's standard page with one <c-mvp-tables.table> in
-  place of the page's content. The page's title is drawn at the top left of
-  the table's box, with the row count beside it, so page.title is emptied
-  here. table_view_fill.html draws the same box filling the whole page.
-  Everything that belongs to the table (search, filters, Add, the pager) is in
-  the table's box, so the same component draws the same table in a card or a
-  dialog.
+  A table page is django-mvp's standard page with one <c-mvp-tables.table> as
+  the page's content, placed in a card. The page's title is the table's
+  title, at the start of its title bar with the row count beside it, so
+  page.title is emptied here. table_view_fill.html puts the same table
+  straight on the page, filling it, by overriding page.table_container.
 {% endcomment %}
 {% block title %}
   {{ page.title }}
@@ -17,13 +15,16 @@
 {% endblock title %}
 {% block page.title %}{% endblock page.title %}
 {% block page.content %}
-  {# The region swapped as on a list page. It holds the whole table box, filters included. #}
+  {# The region swapped as on a list page. It holds the whole table, filter panel included. #}
   <div id="{{ list_region_id }}" class="mvp-table-page-region">
+    {% block page.table_container %}
+    <c-card class="mvp-table-page-card">
+    {% block page.table %}
     <c-mvp-tables.table :table="table"
                         title="{{ page.title_args.title }}"
                         :filters_as="table_filters_as"
                         :filter_count="panel_applied_count">
-      <c-slot name="meta">
+      <c-slot name="badges">
         {% block page.summary %}
             <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
         {% endblock page.summary %}
@@ -73,12 +74,12 @@
         </c-slot>
       {% endif %}
       {% if panel_fields %}
-        <c-slot name="filters">
+        <c-slot name="filter_panel">
           {% block page.filter_fields %}
             {% for bound_field in panel_fields %}{{ bound_field|as_crispy_field }}{% endfor %}
           {% endblock page.filter_fields %}
         </c-slot>
-        <c-slot name="filters_footer">
+        <c-slot name="filter_panel_footer">
           <c-button text="{% trans "Apply" %}" variant="primary" size="sm" type="submit" form="filterForm" only />
           {% if clear_panel_url %}
             <c-button text="{% trans "Clear" %}"
@@ -95,7 +96,7 @@
         </c-slot>
       {% endif %}
       {% if page_obj %}
-        <c-slot name="footer">
+        <c-slot name="pager">
           {% block page.pagination %}
             <c-mvp.page.list.footer :page_obj="page_obj"
                                     hx-boost="true"
@@ -106,6 +107,9 @@
         </c-slot>
       {% endif %}
     </c-mvp-tables.table>
+    {% endblock page.table %}
+    </c-card>
+    {% endblock page.table_container %}
   </div>
 {% endblock page.content %}
 {% block extra_js %}
