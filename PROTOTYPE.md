@@ -17,13 +17,14 @@ next to the part's own. A part with nothing to show isn't drawn.
 | Part | Sub-component | Fills itself from | Customise with |
 |---|---|---|---|
 | title bar | `c-mvp-tables.table.title-bar` | page title, `result_count`, create action | `title`, `icon`; slots: default (in the heading), `badges`, `actions` |
-| toolbar | `c-mvp-tables.table.toolbar` | `filter`, `toolbar_fields`, `refinements`, `panel_applied_count`; Filters button | `filter`, `filter_count`; slots: default (own form), `actions` |
-| filter panel | `c-mvp-tables.table.filter-panel` | `panel_fields`, `table_filters_as`, `clear_panel_url` | `as`, `breakpoint`, `title`; slots: default (fields), `footer` |
+| toolbar | `c-mvp-tables.table.toolbar` | `filter`, `toolbar_fields`, `refinements`, `panel_applied_count`; Filters button | `filter`, `filter_count`; slots: default (own form), `actions`, `filter_panel` (replaces the panel it adds) |
+| filter panel (added by the toolbar) | `c-mvp-tables.table.filter-panel` | `panel_fields`, `table_filters_as`, `clear_panel_url` | `as`, `breakpoint`, `title`; slots: default (fields), `footer` |
 | pager | `c-mvp-tables.table.pager` | `page_obj` | `page_obj`; default slot |
 
 The wrapper takes `table` (from the page by default), `height`, `label`, `id` and `class`. Its grid
 has four rows (title bar, toolbar, body with the filter panel beside it, pager); the layout code is
-fixed at `hHh lpR fFf`. The Filters button is a layout toggle in the toolbar, which hides itself
+fixed at `hHh lpR fFf`. The toolbar renders the filter panel after itself when there is a filterset, so the panel is a
+grid child (the layout's right sidebar) and not nested in the toolbar. The Filters button is a layout toggle in the toolbar, which hides itself
 when there is no filter panel; the title bar has one too, shown only when there is no toolbar.
 
 ## Styling is additive
@@ -42,8 +43,8 @@ scrolls inside the card's or dialog's height.
   `template_name = "table_view_fill.html"`. It overrides `page.table_container`, the block that holds
   the card.
 
-Each part on the table page has a block (`page.title_bar`, `page.toolbar`, `page.filter_panel`,
-`page.pager`); emptying one removes the part.
+Each part on the table page has a block (`page.title_bar`, `page.toolbar`, `page.pager`); emptying one
+removes the part. The toolbar brings the filter panel, so the page declares no panel of its own.
 
 `table_filters_as` on the view picks drawer or beside. The default is drawer.
 

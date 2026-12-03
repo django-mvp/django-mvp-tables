@@ -61,10 +61,9 @@ class FillTableView(DataTablesView):
 class CustomToolbarTableView(MVPTableView):
     """The product table with a toolbar a project has filled in for itself.
 
-    Its filters sit beside the table on a wide screen rather than in a drawer.
+    Its template puts the filter panel beside the table on a wide screen.
     """
 
-    table_filters_as = "beside"
     model = Product
     table_class = ProductTable
     template_name = "demo/table_custom_toolbar.html"

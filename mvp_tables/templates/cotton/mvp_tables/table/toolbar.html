@@ -1,16 +1,17 @@
-{# @description A table's toolbar. Declared on its own it fills itself from the page: the search and the toolbar filters of the view's filterset, the filters applied under them, and the Filters button when there is a filter panel. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
+{# @description A table's toolbar. Declared on its own it fills itself from the page: the search and the toolbar filters of the view's filterset, the filters applied under them, the Filters button, and the filter panel it opens when the filterset has fields that aren't in the toolbar. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
 {# @prop filter:text | description:"The filterset whose toolbar fields are drawn. Defaults to the page's." #}
 {# @prop filter_count:number | description:"How many of the filter panel's filters are applied, drawn as a badge on the Filters button. Defaults to the page's." #}
 {# @prop class:text | description:"Extra classes on the row." #}
 {# @slot <form>…</form> — Your own search and filters, in place of the filterset's. #}
 {# @slot:actions <c-button size="sm" text="Columns" /> — Buttons at the end of the row, before Filters. #}
+{# @slot:filter_panel <c-mvp-tables.table.filter-panel as="beside" /> — Your own filter panel, in place of the one the toolbar adds. #}
 {% load i18n %}
 {% comment %}
   Left without a default, filter, toolbar_fields, panel_fields, table,
   table_sort, refinements, clear_refinements_url and list_region_id come from
   the page around the component.
 {% endcomment %}
-<c-vars class="" actions="" filter filter_count toolbar_fields panel_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
+<c-vars class="" actions="" filter_panel="" filter filter_count toolbar_fields panel_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
 {% if slot.strip or filter or actions or panel_fields %}
   <div class="mvp-table-toolbar {{ class }}" {{ attrs }}>
     <div class="mvp-table-toolbar-row">
@@ -56,3 +57,8 @@
     {% endif %}
   </div>
 {% endif %}
+{% comment %}
+  The filter panel is the layout's right sidebar, so it is drawn beside the
+  toolbar rather than inside it, and the grid places it next to the body.
+{% endcomment %}
+{% if filter_panel %}{{ filter_panel }}{% elif filter %}<c-mvp-tables.table.filter-panel />{% endif %}

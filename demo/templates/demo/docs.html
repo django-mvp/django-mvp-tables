@@ -33,7 +33,7 @@
       <div class="doc-part"><span><b>Pager</b>: “Showing 1–25 of 60” and the pages</span><code>c-mvp-tables.table.pager</code></div>
     </div>
     <c-mvp.text>
-      The <b>filter panel</b>, <code>c-mvp-tables.table.filter-panel</code>, sits on the right. It is a drawer over the table, or a column beside the body on a wide table. Declaring it is also what puts the Filters button in the toolbar, or in the title bar when there is no toolbar.
+      The <b>filter panel</b> sits on the right, opened by the toolbar's Filters button. It is a drawer over the table, or a column beside the body on a wide table. The toolbar adds it for you when the filter form has fields that aren't in the toolbar. It is also a component of its own, <code>c-mvp-tables.table.filter-panel</code>: declare it yourself for a table with no toolbar, and the title bar shows the Filters button instead.
     </c-mvp.text>
     <c-mvp.text>
       The whole thing is the <b>table layout</b>, <code>&lt;c-mvp-tables.table&gt;</code>, the wrapper you give the table to. A <b>table</b> is the django-tables2 <code>Table</code> class you write, with its columns and data. A <b>table page</b> is a page whose content is one table layout, and the <b>table view</b> is the class that serves it.
@@ -47,7 +47,6 @@
     <pre class="doc-code"><code>{% verbatim %}&lt;c-mvp-tables.table&gt;
   &lt;c-mvp-tables.table.title-bar /&gt;
   &lt;c-mvp-tables.table.toolbar /&gt;
-  &lt;c-mvp-tables.table.filter-panel /&gt;
   &lt;c-mvp-tables.table.pager /&gt;
 &lt;/c-mvp-tables.table&gt;{% endverbatim %}</code></pre>
     <c-mvp.text>
@@ -58,8 +57,8 @@
       <tbody>
         <tr><td><code>c-mvp-tables.table</code></td><td>the header row, body and footer row</td><td><code>table</code></td></tr>
         <tr><td><code>.title-bar</code></td><td>the title, the row count, Add</td><td><code>page</code> title, <code>result_count</code>, the create action</td></tr>
-        <tr><td><code>.toolbar</code></td><td>the search and toolbar filters, the filters applied, the Filters button</td><td><code>filter</code>, <code>toolbar_fields</code>, <code>refinements</code></td></tr>
-        <tr><td><code>.filter-panel</code></td><td>the other filter fields, Apply and Clear, drawer or beside</td><td><code>panel_fields</code>, <code>table_filters_as</code></td></tr>
+        <tr><td><code>.toolbar</code></td><td>the search and toolbar filters, the filters applied, the Filters button, and the filter panel</td><td><code>filter</code>, <code>toolbar_fields</code>, <code>refinements</code></td></tr>
+        <tr><td><code>.filter-panel</code> (added by the toolbar)</td><td>the other filter fields, Apply and Clear, drawer or beside</td><td><code>panel_fields</code>, <code>table_filters_as</code></td></tr>
         <tr><td><code>.pager</code></td><td>the range shown and the pages</td><td><code>page_obj</code></td></tr>
       </tbody>
     </table>
@@ -71,7 +70,7 @@
       <tbody>
         <tr><td><code>c-mvp-tables.table</code></td><td><code>table</code>, <code>height</code> (such as <code>24rem</code>; the body scrolls inside it), <code>label</code> (the body's accessible name), <code>id</code>, <code>class</code></td><td>the parts</td></tr>
         <tr><td><code>.title-bar</code></td><td><code>title</code>, <code>icon</code>, <code>class</code></td><td><code>badges</code> after the row count, <code>actions</code> before Add. The default slot goes inside the heading.</td></tr>
-        <tr><td><code>.toolbar</code></td><td><code>filter</code> (another filterset), <code>filter_count</code>, <code>class</code></td><td><code>actions</code> before Filters. The default slot replaces the filterset's form.</td></tr>
+        <tr><td><code>.toolbar</code></td><td><code>filter</code> (another filterset), <code>filter_count</code>, <code>class</code></td><td><code>actions</code> before Filters. <code>filter_panel</code> replaces the filter panel it adds. The default slot replaces the filterset's form.</td></tr>
         <tr><td><code>.filter-panel</code></td><td><code>as</code>: <code>drawer</code> at every width, or <code>beside</code> the body from <code>breakpoint</code> (default <code>lg</code>) up. <code>title</code>, <code>class</code>.</td><td>The default slot replaces the fields, <code>footer</code> replaces Apply and Clear.</td></tr>
         <tr><td><code>.pager</code></td><td><code>page_obj</code>, <code>class</code></td><td>The default slot replaces the pager.</td></tr>
       </tbody>
@@ -82,6 +81,11 @@
     &lt;c-button size="sm" text="Columns" /&gt;
     &lt;c-button size="sm" text="Export" href="?export=csv" /&gt;
   &lt;/c-slot&gt;
+&lt;/c-mvp-tables.table.toolbar&gt;
+
+{# The filter panel beside the rows, from the toolbar #}
+&lt;c-mvp-tables.table.toolbar&gt;
+  &lt;c-slot name="filter_panel"&gt;&lt;c-mvp-tables.table.filter-panel as="beside" /&gt;&lt;/c-slot&gt;
 &lt;/c-mvp-tables.table.toolbar&gt;
 
 {# A small table somewhere else, with a title of its own #}
@@ -122,7 +126,7 @@
 
   <c-mvp.section title="Using the table view" icon="table">
     <c-mvp.text>
-      <code>MVPTableView</code> serves a table page. It is django-mvp's list view with django-tables2's <code>SingleTableMixin</code>: you give it a model, a table class, a filterset and the page's title. Its template declares the four parts, and each fills itself from what the view provides.
+      <code>MVPTableView</code> serves a table page. It is django-mvp's list view with django-tables2's <code>SingleTableMixin</code>: you give it a model, a table class, a filterset and the page's title. Its template declares the title bar, the toolbar and the pager, and each fills itself from what the view provides.
     </c-mvp.text>
     <pre class="doc-code"><code>from mvp_tables.views import MVPTableView
 
@@ -168,8 +172,7 @@ class ProductTableView(MVPTableView):
       <thead><tr><th>Block</th><th>Holds</th></tr></thead>
       <tbody>
         <tr><td><code>page.title_bar</code></td><td><code>&lt;c-mvp-tables.table.title-bar /&gt;</code></td></tr>
-        <tr><td><code>page.toolbar</code></td><td><code>&lt;c-mvp-tables.table.toolbar /&gt;</code></td></tr>
-        <tr><td><code>page.filter_panel</code></td><td><code>&lt;c-mvp-tables.table.filter-panel /&gt;</code></td></tr>
+        <tr><td><code>page.toolbar</code></td><td><code>&lt;c-mvp-tables.table.toolbar /&gt;</code>, which brings the filter panel</td></tr>
         <tr><td><code>page.pager</code></td><td><code>&lt;c-mvp-tables.table.pager /&gt;</code></td></tr>
         <tr><td><code>page.table</code></td><td>the whole table layout</td></tr>
         <tr><td><code>page.table_container</code></td><td>what the table layout sits in: the card</td></tr>
