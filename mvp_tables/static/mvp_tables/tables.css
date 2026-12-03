@@ -348,18 +348,18 @@
 .mvp-table-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
   min-width: 0;
 }
 
 .mvp-table-title-text {
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
-  line-height: 1.5rem;
+  line-height: 1.75rem;
 }
 
-.mvp-table-heading :is(p, span, div) {
+.mvp-table-heading :is(p, span, div):not(.badge) {
   font-size: 0.875rem;
   color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
@@ -477,5 +477,12 @@
    header, so the title scrolls away and the table then takes the whole view,
    its heading row and pager in sight. A short table is as tall as its rows. */
 .mvp-table-page .mvp-table-page-region > .mvp-table {
-  max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 1.5rem);
+  max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 2.5rem);
+}
+
+/* Under lg the mobile dock takes the bottom of the screen too. */
+@media (width < 64rem) {
+  .mvp-table-page .mvp-table-page-region > .mvp-table {
+    max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 7rem);
+  }
 }

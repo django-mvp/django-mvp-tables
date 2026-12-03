@@ -1,8 +1,11 @@
 {% extends "page_view.html" %}
 {% load i18n static crispy_forms_tags %}
 {% comment %}
-  A table page is django-mvp's standard page: the title as every page draws
-  it, and under it, in place of the page's content, one <c-mvp-tables.table>.
+  A table page is django-mvp's standard page with one <c-mvp-tables.table> in
+  place of the page's content. The view's table_title says where the page's
+  title goes: "card" draws it at the top left of the table's box with the row
+  count beside it and draws no page title; "page" draws the page title as
+  every page does, and the box shows the count alone.
   Everything that belongs to the table (search, filters, Add, the pager) is in
   the table's box, so the same component draws the same table in a card or a
   dialog.
@@ -13,19 +16,27 @@
     {% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}(page {{ number }} of {{ total }}){% endblocktrans %}
   {% endif %}
 {% endblock title %}
+{% block page.title %}
+  {% if table_title != "card" %}{{ block.super }}{% endif %}
+{% endblock page.title %}
 {% block page.content %}
   {# The region swapped as on a list page. It holds the whole table box, filters included. #}
   <div id="{{ list_region_id }}" class="mvp-table-page-region">
     <c-mvp-tables.table :table="table"
+                        title="{% if table_title == 'card' %}{{ page.title_args.title }}{% endif %}"
                         :filters_as="table_filters_as"
                         :filter_count="panel_applied_count">
       <c-slot name="meta">
         {% block page.summary %}
+          {% if table_title == "card" %}
+            <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
+          {% else %}
           <c-mvp.page.list.summary class="whitespace-nowrap"
                                    :result_count="result_count"
                                    :refinements="refinements"
                                    :model_info="model_info"
                                    only />
+          {% endif %}
         {% endblock page.summary %}
       </c-slot>
       <c-slot name="actions">

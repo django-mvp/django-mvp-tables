@@ -33,6 +33,9 @@ Slots: `meta`, `actions`, `toolbar`, `filters`, `filters_footer`, `footer`.
 width, with one `<c-mvp-tables.table>` as the page's content. The box is at most as tall as the screen
 under the app header, so the title scrolls away and the table then fills the view.
 `table_filters_as` on the view picks drawer or beside. The default is drawer.
+`table_title` on the view picks where the page title goes: `card` (default) draws it at the top left of
+the box with the row count in a badge beside it, and no page title; `page` draws django-mvp's page title
+above the box and the box shows "60 products".
 
 The demo sets the `table` title layout to `default`. django-mvp's own default for table pages is still
 `compact`, which draws eyebrow, heading and lead on one line; that default belongs in django-mvp.
