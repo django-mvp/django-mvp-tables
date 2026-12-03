@@ -1,0 +1,5 @@
+{# @description A table's pager, under the body. Leave it out and the table has no pager. #}
+{# @prop class:text | description:"Extra classes on the row." #}
+{# @slot <c-mvp.page.list.footer :page_obj="page_obj" /> — The range shown and the pages. #}
+<c-vars class />
+<footer class="mvpl-footer mvp-table-pager {{ class }}" {{ attrs }}>{{ slot }}</footer>

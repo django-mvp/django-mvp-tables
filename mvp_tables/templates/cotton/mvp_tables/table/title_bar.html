@@ -1,0 +1,31 @@
+{# @description A table's title bar: the title, badges after it, then the actions and the Filters button at the end. The Filters button is drawn only when the table has a filter panel. Leave it out and the table has no title bar. #}
+{# @prop title:text | description:"The title." #}
+{# @prop icon:text | description:"Leading icon name for the title." #}
+{# @prop filter_count:number | description:"How many of the filter panel's filters are applied, drawn as a badge on the Filters button." #}
+{# @prop class:text | description:"Extra classes on the bar." #}
+{# @slot Heading markup — Drawn inside the heading, after the icon and the title. #}
+{# @slot:badges <span class="badge badge-sm">60</span> — Just after the title, such as the row count. #}
+{# @slot:actions <c-button size="sm" text="Add" /> — At the end, before the Filters button. #}
+{% load i18n %}
+<c-vars title icon filter_count class badges="" actions="" />
+<header class="mvpl-header mvp-table-title-bar {{ class }}" {{ attrs }}>
+  <div class="mvp-table-heading">
+    {% if title or icon or slot.strip %}
+      <h2 class="mvp-table-title">
+        {% if icon %}<c-icon name="{{ icon }}" />{% endif %}
+        {% if title %}<span>{{ title }}</span>{% endif %}
+        {{ slot }}
+      </h2>
+    {% endif %}
+    {{ badges }}
+  </div>
+  <div class="mvp-table-actions">
+    {{ actions }}
+    {# Hides itself when the table has no filter panel. #}
+    <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
+      <c-icon name="filter" aria-hidden="true" />
+      <span class="max-sm:sr-only">{% trans "Filters" %}</span>
+      {% if filter_count > 0 %}<span class="badge badge-primary badge-sm">{{ filter_count }}</span>{% endif %}
+    </c-layout.toggle>
+  </div>
+</header>

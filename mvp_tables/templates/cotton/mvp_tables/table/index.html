@@ -1,0 +1,21 @@
+{# @description The table layout: a django-tables2 table with the parts declared inside it. Each part is a sub-component placed by the layout grid, so a part you don't declare isn't there: c-mvp-tables.table.title-bar, c-mvp-tables.table.toolbar, c-mvp-tables.table.filter-panel and c-mvp-tables.table.pager. With none, it is just the header row, the body and the footer row. It draws no surface of its own: put it in a <c-card> for a card, in an empty <c-modal> for a dialog, or straight on a page. #}
+{# @prop table:text | required | description:"The django-tables2 Table instance to render." #}
+{# @prop height:text | description:"A fixed height, such as 32rem; the body scrolls inside it. Unset, the layout is as tall as its rows, or as tall as its card or dialog lets it be." #}
+{# @prop label:text | description:"Accessible name of the scrolling body. Give each table on a page its own." #}
+{# @prop id:text | description:"Id of the layout. Generated when not given." #}
+{# @prop class:text | description:"Extra classes on the root." #}
+{# @slot <c-mvp-tables.table.title-bar title="Products" /><c-mvp-tables.table.pager>…</c-mvp-tables.table.pager> — The parts. Any order draws the same table, but the Tab key follows the order written. #}
+{% load static mvp_layout %}
+<c-portal to="head">
+  <link rel="stylesheet" href="{% static 'mvp_tables/tables.css' %}" />
+</c-portal>
+<c-vars table height label id class />
+{% if not id %}{% layout_uid "table" as id %}{% endif %}
+<div class="mvp-table {{ class }}" {{ attrs }}>
+  <c-layout view="hHh lpR fFf" container :id="id" style="{% if height %}height: {{ height }}{% endif %}">
+    {{ slot }}
+    <c-layout.page>
+      <c-mvp-tables.django-table :table="table" :label="label" class="mvp-table-scroll" />
+    </c-layout.page>
+  </c-layout>
+</div>

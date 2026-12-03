@@ -1,0 +1,5 @@
+{# @description A table's toolbar: the search and the filters kept in view, on a row under the title bar. Leave it out and the table has no toolbar. #}
+{# @prop class:text | description:"Extra classes on the row." #}
+{# @slot <form class="mvp-table-filter-form">…</form> — The search and the toolbar filters. #}
+<c-vars class />
+<div class="mvp-table-toolbar {{ class }}" {{ attrs }}>{{ slot }}</div>

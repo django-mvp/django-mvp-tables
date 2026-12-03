@@ -40,10 +40,11 @@ view behaviour (filterset, toolbar, page chrome) with django-tables2's
 _Avoid_: list view (django-mvp's view that draws rows, not a table).
 
 **Table layout**:
-The component `<c-mvp-tables.table>`: a table with its title bar, toolbar,
-filter panel and pager, arranged by a django-mvp-layout layout code. It draws
-no surface of its own. What it is placed in gives it one: a card, a dialog, or
-the page.
+The component `<c-mvp-tables.table>`: the wrapper a table is given to. The
+parts are sub-components declared inside it (`.title-bar`, `.toolbar`,
+`.filter-panel`, `.pager`), each placed on the layout grid by its class, so a
+part that isn't declared isn't there. It draws no surface of its own. What it
+is placed in gives it one: a card, a dialog, or the page.
 _Avoid_: table box, table card (a card is one place it can go).
 
 **Title bar**:
@@ -69,8 +70,8 @@ _Avoid_: footer used for the pager.
 
 **Filter panel**:
 As in django-mvp: the filters not kept in view. In a table layout it is a
-drawer, or a column beside the body on a wide layout, and the Filters button
-opens it.
+drawer, or a column beside the body on a wide layout. Declaring it puts the
+Filters button in the title bar.
 
 **Template pack**:
 The django-tables2 template this package supplies, which draws a table in

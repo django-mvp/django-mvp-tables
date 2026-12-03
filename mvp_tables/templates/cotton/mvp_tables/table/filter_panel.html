@@ -1,0 +1,28 @@
+{# @description A table's filter panel: the filters not kept in view, on the right, opened by the title bar's Filters button. Leave it out and the table has no filter panel and no Filters button. #}
+{# @prop as:select['drawer','beside'] | default:"drawer" | description:"drawer: a drawer over the table at every width. beside: a column next to the body once the table is wide enough, a drawer below that." #}
+{# @prop breakpoint:select['md','lg','xl','2xl'] | default:"lg" | description:"With as=beside, the table width from which the panel is a column." #}
+{# @prop title:text | default:"Filters" | description:"The panel's heading." #}
+{# @prop class:text | description:"Extra classes on the panel." #}
+{# @slot The filter fields. — #}
+{# @slot:footer <c-button text="Apply" /> — At the foot of the panel, such as Apply and Clear. #}
+{% load i18n %}
+<c-vars as="drawer" breakpoint="lg" title class footer="" />
+<c-layout.sidebar side="right"
+                  label="{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}"
+                  view="HbF"
+                  behavior="{% if as == 'beside' %}auto{% else %}overlay{% endif %}"
+                  :breakpoint="breakpoint"
+                  drawer-width="22rem"
+                  width="18rem"
+                  class="mvp-table-filter-panel {{ class }}">
+  <c-layout.header class="mvp-table-filter-panel-head">
+    <span class="mvp-table-filter-panel-title">{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}</span>
+    <button type="button" class="btn btn-ghost btn-sm btn-square" data-mvpl-close aria-label="{% trans "Close filters" %}">
+      <c-icon name="x" aria-hidden="true" />
+    </button>
+  </c-layout.header>
+  <c-layout.body class="mvp-table-filter-panel-body">{{ slot }}</c-layout.body>
+  {% if footer %}
+    <c-layout.footer class="mvp-table-filter-panel-foot">{{ footer }}</c-layout.footer>
+  {% endif %}
+</c-layout.sidebar>

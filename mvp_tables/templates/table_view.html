@@ -20,91 +20,98 @@
     {% block page.table_container %}
     <c-card class="mvp-table-page-card">
     {% block page.table %}
-    <c-mvp-tables.table :table="table"
-                        title="{{ page.title_args.title }}"
-                        :filters_as="table_filters_as"
-                        :filter_count="panel_applied_count">
-      <c-slot name="badges">
-        {% block page.summary %}
-            <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
-        {% endblock page.summary %}
-      </c-slot>
-      <c-slot name="actions">
-        {% block page.controls %}
-          {% block page.table_actions %}
-            <c-mvp.page.list.actions.create compact
-                                            size="sm"
-                                            :directory="directory"
-                                            :create_form="create_form"
-                                            :create_modal_title="create_modal_title" />
-          {% endblock page.table_actions %}
-        {% endblock page.controls %}
-      </c-slot>
+    <c-mvp-tables.table :table="table" :label="page.title_args.title">
+      {% block page.title_bar %}
+        <c-mvp-tables.table.title-bar title="{{ page.title_args.title }}" :filter_count="panel_applied_count">
+          <c-slot name="badges">
+            {% block page.summary %}
+              <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
+            {% endblock page.summary %}
+          </c-slot>
+          <c-slot name="actions">
+            {% block page.controls %}
+              {% block page.table_actions %}
+                <c-mvp.page.list.actions.create compact
+                                                size="sm"
+                                                :directory="directory"
+                                                :create_form="create_form"
+                                                :create_modal_title="create_modal_title" />
+              {% endblock page.table_actions %}
+            {% endblock page.controls %}
+          </c-slot>
+        </c-mvp-tables.table.title-bar>
+      {% endblock page.title_bar %}
       {% if filter %}
-        <c-slot name="toolbar">
-          {% block page.filters %}
-            <form id="filterForm"
-                  method="get"
-                  action="."
-                  class="mvp-table-filter-form"
-                  hx-boost="true"
-                  hx-target="#{{ list_region_id }}"
-                  hx-select="#{{ list_region_id }}"
-                  hx-swap="outerHTML">
-              {# Enter in a text field submits only through a submit button, and some forms have none. #}
-              <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
-              {# The column headings write the order; the form keeps it when it submits. #}
-              {% if table_sort %}
-                <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
-              {% endif %}
-              {% for field in toolbar_fields %}
-                <c-mvp.page.list.filters.field :field="field" />
-              {% endfor %}
-            </form>
-          {% endblock page.filters %}
-          {% block page.refinements %}
-            <c-mvp.page.list.refinements :refinements="refinements"
-                                         :clear_refinements_url="clear_refinements_url"
-                                         hx-boost="true"
-                                         hx-target="#{{ list_region_id }}"
-                                         hx-select="#{{ list_region_id }}"
-                                         hx-swap="outerHTML"
-                                         only />
-          {% endblock page.refinements %}
-        </c-slot>
+        {% block page.toolbar %}
+          <c-mvp-tables.table.toolbar>
+            {% block page.filters %}
+              <form id="filterForm"
+                    method="get"
+                    action="."
+                    class="mvp-table-filter-form"
+                    hx-boost="true"
+                    hx-target="#{{ list_region_id }}"
+                    hx-select="#{{ list_region_id }}"
+                    hx-swap="outerHTML">
+                {# Enter in a text field submits only through a submit button, and some forms have none. #}
+                <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
+                {# The column headings write the order; the form keeps it when it submits. #}
+                {% if table_sort %}
+                  <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
+                {% endif %}
+                {% for field in toolbar_fields %}
+                  <c-mvp.page.list.filters.field :field="field" />
+                {% endfor %}
+              </form>
+            {% endblock page.filters %}
+            {% block page.refinements %}
+              <c-mvp.page.list.refinements :refinements="refinements"
+                                           :clear_refinements_url="clear_refinements_url"
+                                           hx-boost="true"
+                                           hx-target="#{{ list_region_id }}"
+                                           hx-select="#{{ list_region_id }}"
+                                           hx-swap="outerHTML"
+                                           only />
+            {% endblock page.refinements %}
+          </c-mvp-tables.table.toolbar>
+        {% endblock page.toolbar %}
       {% endif %}
       {% if panel_fields %}
-        <c-slot name="filter_panel">
-          {% block page.filter_fields %}
-            {% for bound_field in panel_fields %}{{ bound_field|as_crispy_field }}{% endfor %}
-          {% endblock page.filter_fields %}
-        </c-slot>
-        <c-slot name="filter_panel_footer">
-          <c-button text="{% trans "Apply" %}" variant="primary" size="sm" type="submit" form="filterForm" only />
-          {% if clear_panel_url %}
-            <c-button text="{% trans "Clear" %}"
-                      href="{{ clear_panel_url }}"
-                      icon="x"
-                      size="sm"
-                      ghost
-                      hx-boost="true"
-                      hx-target="#{{ list_region_id }}"
-                      hx-select="#{{ list_region_id }}"
-                      hx-swap="outerHTML"
-                      only />
-          {% endif %}
-        </c-slot>
+        {% block page.filter_panel %}
+          <c-mvp-tables.table.filter-panel :as="table_filters_as">
+            {% block page.filter_fields %}
+              {% for bound_field in panel_fields %}{{ bound_field|as_crispy_field }}{% endfor %}
+            {% endblock page.filter_fields %}
+            <c-slot name="footer">
+              <c-button text="{% trans "Apply" %}" variant="primary" size="sm" type="submit" form="filterForm" only />
+              {% if clear_panel_url %}
+                <c-button text="{% trans "Clear" %}"
+                          href="{{ clear_panel_url }}"
+                          icon="x"
+                          size="sm"
+                          ghost
+                          hx-boost="true"
+                          hx-target="#{{ list_region_id }}"
+                          hx-select="#{{ list_region_id }}"
+                          hx-swap="outerHTML"
+                          only />
+              {% endif %}
+            </c-slot>
+          </c-mvp-tables.table.filter-panel>
+        {% endblock page.filter_panel %}
       {% endif %}
       {% if page_obj %}
-        <c-slot name="pager">
-          {% block page.pagination %}
-            <c-mvp.page.list.footer :page_obj="page_obj"
-                                    hx-boost="true"
-                                    hx-target="#{{ list_region_id }}"
-                                    hx-select="#{{ list_region_id }}"
-                                    hx-swap="outerHTML" />
-          {% endblock page.pagination %}
-        </c-slot>
+        {% block page.pager %}
+          <c-mvp-tables.table.pager>
+            {% block page.pagination %}
+              <c-mvp.page.list.footer :page_obj="page_obj"
+                                      hx-boost="true"
+                                      hx-target="#{{ list_region_id }}"
+                                      hx-select="#{{ list_region_id }}"
+                                      hx-swap="outerHTML" />
+            {% endblock page.pagination %}
+          </c-mvp-tables.table.pager>
+        {% endblock page.pager %}
       {% endif %}
     </c-mvp-tables.table>
     {% endblock page.table %}

@@ -189,51 +189,6 @@
   }
 }
 
-/* The band above a full-page table (<c-mvp-tables.toolbar>). One wrapping
-   row, placed by order: the title, the controls when the panel is closed, the
-   toggle, then a break, the panel and the controls when it is open. Closing
-   the panel hands its whole row to the table, and the controls stay. */
-.mvp-table-toolbar-title {
-  order: 1;
-}
-
-.mvp-table-toolbar-end {
-  order: 3;
-}
-
-.mvp-table-toolbar-break {
-  order: 4;
-  flex-basis: 100%;
-  height: 0;
-  margin-bottom: -0.5rem;
-}
-
-.mvp-table-toolbar-panel {
-  order: 5;
-  flex-basis: 100%;
-}
-
-@media (width >= 48rem) {
-  .mvp-table-toolbar-panel {
-    flex-basis: 0;
-  }
-}
-
-.mvp-table-toolbar-controls {
-  order: 6;
-}
-
-.mvp-table-toolbar-controls.mvp-table-toolbar-controls-closed {
-  order: 2;
-}
-
-/* The title shares the bar with the result count, so it takes only its own
-   width. */
-.mvp-table-title {
-  width: auto;
-}
-
-
 /* On paper the table is laid out in full and flows across as many sheets as
    it needs. A table region scrolls sideways on screen, and paper can't: a
    column past the sheet's edge is lost. So every cell may wrap, inside a word
@@ -299,6 +254,12 @@
   --color-base-100: var(--mvp-table-surface);
 }
 
+/* A table given a height keeps it, even beside a taller neighbour. */
+.mvp-table:has(> .mvpl[style*="height"]) {
+  flex: none;
+  align-self: start;
+}
+
 .mvp-table > .mvpl {
   flex: 1 1 auto;
   min-height: 0;
@@ -306,11 +267,22 @@
   --mvpl-sidebar-bg: var(--mvp-table-surface);
 }
 
-/* The body is the only part that scrolls: the grid holds still and hands the
-   body whatever height the top and the pager bar leave, and the scroll
-   region inside it scrolls both ways, so the header row stays pinned. With
-   no height the layout grows with its rows and nothing scrolls. */
+/* The parts are placed by the layout grid, each in its own area, so a part
+   that isn't declared takes no room: the title bar in the header area, the
+   toolbar in a row of its own under it, the body in the page area, the filter
+   panel in the right sidebar and the pager in the footer area.
+
+   The body is the only part that scrolls: the grid holds still and hands the
+   body whatever height the other rows leave, and the scroll region inside it
+   scrolls both ways, so the header row stays pinned. With no height the
+   layout grows with its rows and nothing scrolls. */
 .mvp-table > .mvpl > .mvpl-grid {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header header header"
+    "toolbar toolbar toolbar"
+    "left page right"
+    "footer footer footer";
   overflow: hidden;
 }
 
@@ -325,24 +297,38 @@
   min-height: 0;
 }
 
-/* The top: the title bar, with the toolbar under it. */
-.mvp-table > .mvpl > .mvpl-grid > .mvp-table-top {
+/* The title bar and the toolbar share one line under them, drawn by
+   whichever of the two is lower. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-title-bar {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 3.75rem;
   padding: 0.875rem 1rem;
   border-bottom: 1px solid var(--mvp-table-line);
   background: none;
   box-shadow: none;
 }
 
-.mvp-table-titlebar {
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-toolbar {
+  grid-area: toolbar;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  min-height: 2rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--mvp-table-line);
+}
+
+.mvp-table > .mvpl > .mvpl-grid:has(> .mvp-table-toolbar) > .mvp-table-title-bar {
+  padding-bottom: 0.75rem;
+  border-bottom: 0;
+}
+
+.mvp-table > .mvpl > .mvpl-grid:has(> .mvp-table-title-bar) > .mvp-table-toolbar {
+  padding-top: 0;
 }
 
 .mvp-table-heading {
@@ -354,6 +340,9 @@
 }
 
 .mvp-table-heading > .mvp-table-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.75rem;
@@ -364,16 +353,6 @@
   align-items: center;
   gap: 0.5rem;
   margin-inline-start: auto;
-}
-
-.mvp-table-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.mvp-table-toolbar:has(> :only-child:empty) {
-  display: none;
 }
 
 .mvp-table-filter-form {
@@ -426,8 +405,8 @@
   padding-inline-end: 1rem;
 }
 
-/* The pager bar, under the body. */
-.mvp-table > .mvpl > .mvpl-grid > .mvp-table-pager-bar {
+/* The pager, under the body. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-pager {
   padding: 0.5rem 1rem;
   border-top: 1px solid var(--mvp-table-line);
   background: none;

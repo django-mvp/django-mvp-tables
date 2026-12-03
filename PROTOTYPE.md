@@ -4,32 +4,24 @@ Branch `prototype-table-component`, served on the demo port 8067.
 
 ## What it is
 
-`<c-mvp-tables.table>` is the **table layout**: a table with its parts arranged by a django-mvp-layout
-layout code. It draws the parts and the lines between them and no surface round them, so what it is
-placed in gives it its look: a card, an empty dialog, or the page.
+`<c-mvp-tables.table :table="table">` is the **table layout**, the wrapper the table is given to. The
+parts are sub-components declared inside it, the way a django-mvp card has a header because a
+`c-card.header` is in it. Each part carries a layout class that places it on the grid, so a part that
+isn't declared isn't there and the order written changes only the Tab order.
 
-The parts, top to bottom (CONTEXT.md has each term):
+| Part | Sub-component | Props | Slots |
+|---|---|---|---|
+| title bar | `c-mvp-tables.table.title-bar` | `title`, `icon`, `filter_count` | default (in the heading), `badges`, `actions` |
+| toolbar | `c-mvp-tables.table.toolbar` | | default |
+| filter panel | `c-mvp-tables.table.filter-panel` | `as` (drawer, beside), `breakpoint`, `title` | default (fields), `footer` |
+| pager | `c-mvp-tables.table.pager` | | default |
 
-- **title bar**: title, badges (the row count), then actions (Add) and the Filters button
-- **toolbar**: search and the toolbar filters
-- **header row**: the column headings, in view while the rows scroll
-- **body**: the rows, the only part that scrolls
-- **footer row**: totals, in view at the bottom
-- **pager**: the range and the pages
-- **filter panel**: opened by the Filters button, a drawer or a column beside the body
+The header row, body and footer row come from the django-tables2 table. The wrapper's props are
+`table`, `height`, `label`, `id` and `class`. Its grid has four rows (title bar, toolbar, body with
+the filter panel beside it, pager); the layout code is fixed at `hHh lpR fFf`.
 
-| Prop | Default | |
-|---|---|---|
-| `table` | | The django-tables2 table. |
-| `title` | | The title, in the title bar. |
-| `height` | | Fixed height; the body scrolls inside it. |
-| `filters_as` | `drawer` | `drawer`: a drawer at every width. `beside`: a column next to the body once the layout is wide enough. |
-| `filters_breakpoint` | `lg` | With `beside`, the width the column starts at. |
-| `filter_count` | | Badge on the Filters button. |
-| `label` | | Accessible name of the body. |
-| `view` | `hHh lpR fFf` | The layout code. |
-
-Slots: `badges`, `actions`, `toolbar`, `filter_panel`, `filter_panel_footer`, `pager`.
+The Filters button is a layout toggle in the title bar, which hides itself when no filter panel is
+declared.
 
 ## Styling is additive
 
@@ -47,6 +39,9 @@ scrolls inside the card's or dialog's height.
   `template_name = "table_view_fill.html"`. It overrides `page.table_container`, the block that holds
   the card.
 
+Each part on the table page has a block (`page.title_bar`, `page.toolbar`, `page.filter_panel`,
+`page.pager`); emptying one removes the part.
+
 `table_filters_as` on the view picks drawer or beside. The default is drawer.
 
 ## Demo pages
@@ -60,6 +55,7 @@ scrolls inside the card's or dialog's height.
 
 ## Not done yet
 
-- The old `<c-mvp-tables.toolbar>` is unused and still in the package.
+- The tab order puts the declared parts before the body (the pager before the rows).
+- tests/test_templates/test_table_page.py still tests the old toolbar markup.
 - Filters inside an embedded table (card or dialog) need a form of their own. Only the page wires one up.
 - Tests. The documentation is a demo page for now, not in `docs/`.
