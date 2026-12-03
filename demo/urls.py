@@ -1,11 +1,16 @@
 """URL routes for the demo project."""
 
 from django.urls import include, path
+from django.views.generic import RedirectView
+from mvp.mounted import mount
 
 from demo import views
+from demo.mounted import docs
 
 urlpatterns = [
-    path("", views.OverviewView.as_view(), name="overview"),
+    # The overview is the documentation's front page.
+    path("", RedirectView.as_view(url="/docs/"), name="overview"),
+    mount("docs/", docs),
     path("django-tables2/", views.DataTablesView.as_view(), name="djangotables2"),
     path(
         "django-tables2/custom-toolbar/",
@@ -20,8 +25,6 @@ urlpatterns = [
         name="table-column-behaviour",
     ),
     path("django-tables2/fill/", views.FillTableView.as_view(), name="table-fill"),
-    path("docs/", views.ComponentsDocsView.as_view(), name="docs"),
-    path("docs/view/", views.ViewDocsView.as_view(), name="docs-view"),
     path("django-tables2/anywhere/", views.EmbeddedTablesView.as_view(), name="table-anywhere"),
     path("products/create/", views.ProductCreateView.as_view(), name="product-create"),
     path(

@@ -53,8 +53,9 @@ removes the part. The toolbar brings the filter panel, so the page declares no p
 - `/django-tables2/`: standard page, filters in a drawer
 - `/django-tables2/fill/`: the same table filling the page
 - `/django-tables2/custom-toolbar/`: filters beside the table
-- `/docs/`: the table components, how to declare and customise each part
-- `/docs/view/`: the table view, how to declare and configure it and change its parts
+- `/docs/`: the documentation, a django-mvp-sphinx guide written in MyST under `demo/docs/` and built
+  with `uv run python manage.py build_docs`. Overview, Table layout with a page for each part
+  (title bar, toolbar, filter panel, pager), then Table view. `/` redirects to it.
 - `/django-tables2/anywhere/`: the component in a card, in a dialog and straight on the page
 - `/django-tables2/bare/`, `/django-tables2/none/`, `/django-tables2/column-behaviour/`
 
@@ -63,4 +64,4 @@ removes the part. The toolbar brings the filter panel, so the page declares no p
 - The tab order puts the declared parts before the body (the pager before the rows).
 - tests/test_templates/test_table_page.py still tests the old toolbar markup.
 - Filters inside an embedded table (card or dialog) need a form of their own. Only the page wires one up.
-- Tests. The documentation is a demo page for now, not in `docs/`.
+- Tests. The documentation is the demo's guide for now, not in `docs/`.

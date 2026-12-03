@@ -5,29 +5,13 @@
 from flex_menu import MenuItem
 from mvp.menus import AppMenu
 
+from demo.mounted import docs
+
 AppMenu.extend(
     [
-        MenuItem(
-            name="overview",
-            view_name="overview",
-            extra_context={"label": "Overview", "icon": "overview"},
-        ),
-        MenuItem(
-            name="documentation",
-            extra_context={"label": "Documentation", "icon": "overview"},
-            children=[
-                MenuItem(
-                    name="docs",
-                    view_name="docs",
-                    extra_context={"label": "The table components", "icon": "table"},
-                ),
-                MenuItem(
-                    name="docs-view",
-                    view_name="docs-view",
-                    extra_context={"label": "The table view", "icon": "table"},
-                ),
-            ],
-        ),
+        # The documentation: the overview, the table layout and its parts, and
+        # the table view. Its contents become the sidebar on its own pages.
+        docs.menu_item(),
         MenuItem(
             name="table-pages",
             extra_context={"label": "Table pages", "icon": "table"},

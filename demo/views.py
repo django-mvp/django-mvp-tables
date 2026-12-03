@@ -26,15 +26,6 @@ class TitleLayoutFromQueryMixin:
         return chosen if chosen in TITLE_LAYOUTS else super().get_page_title_layout()
 
 
-class OverviewView(MVPTemplateView):
-    """What this package is, and what it puts on a page."""
-
-    template_name = "demo/overview.html"
-    page_title = "Overview"
-    page_subtitle = "What this package puts on a page"
-    breadcrumbs = [{"text": "Overview"}]
-
-
 class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
     """The product table: search, filters, sortable columns, a footer row and pages."""
 
@@ -101,24 +92,6 @@ class ColumnBehaviourTableView(MVPTableView):
     table_class = ColumnBehaviourTable
     paginate_by = 25
     page_title = "Column behaviour"
-
-
-class ComponentsDocsView(MVPTemplateView):
-    """How to declare and customise the table layout and its parts."""
-
-    template_name = "demo/docs_components.html"
-    page_title = "The table components"
-    page_subtitle = "The parts of a table and how to declare them"
-    breadcrumbs = [{"text": "The table components"}]
-
-
-class ViewDocsView(MVPTemplateView):
-    """How to declare and configure the table view."""
-
-    template_name = "demo/docs_view.html"
-    page_title = "The table view"
-    page_subtitle = "Declaring a table page, configuring it and changing its parts"
-    breadcrumbs = [{"text": "The table view"}]
 
 
 class EmbeddedTablesView(MVPTemplateView):
