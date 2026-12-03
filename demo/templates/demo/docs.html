@@ -70,7 +70,7 @@
       <tbody>
         <tr><td><code>c-mvp-tables.table</code></td><td><code>table</code>, <code>height</code> (such as <code>24rem</code>; the body scrolls inside it), <code>label</code> (the body's accessible name), <code>id</code>, <code>class</code></td><td>the parts</td></tr>
         <tr><td><code>.title-bar</code></td><td><code>title</code>, <code>icon</code>, <code>class</code></td><td><code>badges</code> after the row count, <code>actions</code> before Add. The default slot goes inside the heading.</td></tr>
-        <tr><td><code>.toolbar</code></td><td><code>filter</code> (another filterset), <code>filter_count</code>, <code>class</code></td><td><code>actions</code> before Filters. <code>filter_panel</code> replaces the filter panel it adds. The default slot replaces the filterset's form.</td></tr>
+        <tr><td><code>.toolbar</code></td><td><code>filter="false"</code> turns off the filters, the Filters button and the filter panel. <code>search="false"</code> turns off the search. <code>class</code>.</td><td><code>actions</code> before Filters.</td></tr>
         <tr><td><code>.filter-panel</code></td><td><code>as</code>: <code>drawer</code> at every width, or <code>beside</code> the body from <code>breakpoint</code> (default <code>lg</code>) up. <code>title</code>, <code>class</code>.</td><td>The default slot replaces the fields, <code>footer</code> replaces Apply and Clear.</td></tr>
         <tr><td><code>.pager</code></td><td><code>page_obj</code>, <code>class</code></td><td>The default slot replaces the pager.</td></tr>
       </tbody>
@@ -83,10 +83,8 @@
   &lt;/c-slot&gt;
 &lt;/c-mvp-tables.table.toolbar&gt;
 
-{# The filter panel beside the rows, from the toolbar #}
-&lt;c-mvp-tables.table.toolbar&gt;
-  &lt;c-slot name="filter_panel"&gt;&lt;c-mvp-tables.table.filter-panel as="beside" /&gt;&lt;/c-slot&gt;
-&lt;/c-mvp-tables.table.toolbar&gt;
+{# Search only: no filters, no Filters button, no filter panel #}
+&lt;c-mvp-tables.table.toolbar filter="false" /&gt;
 
 {# A small table somewhere else, with a title of its own #}
 &lt;c-mvp-tables.table :table="recent" height="24rem"&gt;

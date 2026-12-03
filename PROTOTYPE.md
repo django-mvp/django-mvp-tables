@@ -17,7 +17,7 @@ next to the part's own. A part with nothing to show isn't drawn.
 | Part | Sub-component | Fills itself from | Customise with |
 |---|---|---|---|
 | title bar | `c-mvp-tables.table.title-bar` | page title, `result_count`, create action | `title`, `icon`; slots: default (in the heading), `badges`, `actions` |
-| toolbar | `c-mvp-tables.table.toolbar` | `filter`, `toolbar_fields`, `refinements`, `panel_applied_count`; Filters button | `filter`, `filter_count`; slots: default (own form), `actions`, `filter_panel` (replaces the panel it adds) |
+| toolbar | `c-mvp-tables.table.toolbar` | `filter`, `toolbar_fields`, `refinements`, `panel_applied_count`; Filters button | `filter="false"` (no filters, Filters button or panel), `search="false"` (no search), `class`; slot: `actions` |
 | filter panel (added by the toolbar) | `c-mvp-tables.table.filter-panel` | `panel_fields`, `table_filters_as`, `clear_panel_url` | `as`, `breakpoint`, `title`; slots: default (fields), `footer` |
 | pager | `c-mvp-tables.table.pager` | `page_obj` | `page_obj`; default slot |
 

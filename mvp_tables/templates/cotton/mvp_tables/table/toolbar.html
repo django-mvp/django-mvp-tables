@@ -1,23 +1,21 @@
-{# @description A table's toolbar. Declared on its own it fills itself from the page: the search and the toolbar filters of the view's filterset, the filters applied under them, the Filters button, and the filter panel it opens when the filterset has fields that aren't in the toolbar. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
-{# @prop filter:text | description:"The filterset whose toolbar fields are drawn. Defaults to the page's." #}
-{# @prop filter_count:number | description:"How many of the filter panel's filters are applied, drawn as a badge on the Filters button. Defaults to the page's." #}
+{# @description A table's toolbar. Declared on its own it fills itself from the page: the search, the toolbar filters and the filters applied, the Filters button, and the filter panel it opens, all from the page's filter. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
+{# @prop filter:text | description:"The filterset. Defaults to the page's filter; false turns the filters, the Filters button and the filter panel off." #}
+{# @prop search:boolean | description:"On by default; false turns the search off." #}
 {# @prop class:text | description:"Extra classes on the row." #}
-{# @slot <form>…</form> — Your own search and filters, in place of the filterset's. #}
 {# @slot:actions <c-button size="sm" text="Columns" /> — Buttons at the end of the row, before Filters. #}
-{# @slot:filter_panel <c-mvp-tables.table.filter-panel as="beside" /> — Your own filter panel, in place of the one the toolbar adds. #}
 {% load i18n %}
 {% comment %}
-  Left without a default, filter, toolbar_fields, panel_fields, table,
-  table_sort, refinements, clear_refinements_url and list_region_id come from
-  the page around the component.
+  Left without a default, filter, toolbar_fields, table, table_sort,
+  refinements, clear_refinements_url, list_region_id and panel_applied_count
+  come from the page around the component. filter="false" arrives as text.
 {% endcomment %}
-<c-vars class="" actions="" filter_panel="" filter filter_count toolbar_fields panel_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
-{% if slot.strip or filter or actions or panel_fields %}
+<c-vars class="" actions="" search="" filter toolbar_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
+{% if filter and filter != "false" %}{% firstof "on" as filters_on %}{% endif %}
+{% if search != "false" and search != False %}{% firstof "on" as search_on %}{% endif %}
+{% if actions or toolbar_fields and filters_on or toolbar_fields and search_on %}
   <div class="mvp-table-toolbar {{ class }}" {{ attrs }}>
     <div class="mvp-table-toolbar-row">
-      {% if slot.strip %}
-        {{ slot }}
-      {% elif filter %}
+      {% if toolbar_fields and filters_on or toolbar_fields and search_on %}
         <form id="filterForm"
               method="get"
               action="."
@@ -30,23 +28,27 @@
             <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
           {% endif %}
           {% for field in toolbar_fields %}
-            <c-mvp.page.list.filters.field :field="field" />
+            {% if field.kind == "search" %}
+              {% if search_on %}<c-mvp.page.list.filters.field :field="field" />{% endif %}
+            {% elif filters_on %}
+              <c-mvp.page.list.filters.field :field="field" />
+            {% endif %}
           {% endfor %}
         </form>
       {% endif %}
       <div class="mvp-table-toolbar-end">
         {{ actions }}
-        {# Hides itself when the table has no filter panel. #}
-        <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
-          <c-icon name="filter" aria-hidden="true" />
-          <span class="max-sm:sr-only">{% trans "Filters" %}</span>
-          {% with count=filter_count|default:panel_applied_count %}
-            {% if count > 0 %}<span class="badge badge-primary badge-sm">{{ count }}</span>{% endif %}
-          {% endwith %}
-        </c-layout.toggle>
+        {% if filters_on %}
+          {# Hides itself when the filterset has no fields for the filter panel. #}
+          <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
+            <c-icon name="filter" aria-hidden="true" />
+            <span class="max-sm:sr-only">{% trans "Filters" %}</span>
+            {% if panel_applied_count > 0 %}<span class="badge badge-primary badge-sm">{{ panel_applied_count }}</span>{% endif %}
+          </c-layout.toggle>
+        {% endif %}
       </div>
     </div>
-    {% if not slot.strip and refinements %}
+    {% if filters_on and refinements %}
       <c-mvp.page.list.refinements :refinements="refinements"
                                    :clear_refinements_url="clear_refinements_url"
                                    hx-boost="true"
@@ -61,4 +63,4 @@
   The filter panel is the layout's right sidebar, so it is drawn beside the
   toolbar rather than inside it, and the grid places it next to the body.
 {% endcomment %}
-{% if filter_panel %}{{ filter_panel }}{% elif filter %}<c-mvp-tables.table.filter-panel />{% endif %}
+{% if filters_on %}<c-mvp-tables.table.filter-panel />{% endif %}
