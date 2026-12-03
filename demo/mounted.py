@@ -7,5 +7,5 @@ from demo.settings import BASE_DIR
 docs = DocumentationApp(
     build_dir=BASE_DIR / "demo" / "docs" / "_build" / "json",
     source_dir=BASE_DIR / "demo" / "docs",
-    icon="book",
+    name="Documentation",
 )

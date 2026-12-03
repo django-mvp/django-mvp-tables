@@ -53,9 +53,11 @@ removes the part. The toolbar brings the filter panel, so the page declares no p
 - `/django-tables2/`: standard page, filters in a drawer
 - `/django-tables2/fill/`: the same table filling the page
 - `/django-tables2/custom-toolbar/`: filters beside the table
-- `/docs/`: the documentation, a django-mvp-sphinx guide written in MyST under `demo/docs/` and built
-  with `uv run python manage.py build_docs`. Overview, Table layout with a page for each part
-  (title bar, toolbar, filter panel, pager), then Table view. `/` redirects to it.
+- `/`: the documentation, written in MyST under `demo/docs/` and built with
+  `uv run python manage.py build_docs`. It is the site's main app, as in the other django-mvp
+  packages' demos, so its contents are the sidebar on every page: Overview, Table layout with a
+  page for each part (title bar, toolbar, filter panel, pager), Table view, then the demo's Table
+  pages, appended to its menu in `demo/menus.py`.
 - `/django-tables2/anywhere/`: the component in a card, in a dialog and straight on the page
 - `/django-tables2/bare/`, `/django-tables2/none/`, `/django-tables2/column-behaviour/`
 

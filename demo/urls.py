@@ -1,16 +1,12 @@
 """URL routes for the demo project."""
 
 from django.urls import include, path
-from django.views.generic import RedirectView
 from mvp.mounted import mount
 
 from demo import views
 from demo.mounted import docs
 
 urlpatterns = [
-    # The overview is the documentation's front page.
-    path("", RedirectView.as_view(url="/docs/"), name="overview"),
-    mount("docs/", docs),
     path("django-tables2/", views.DataTablesView.as_view(), name="djangotables2"),
     path(
         "django-tables2/custom-toolbar/",
@@ -41,4 +37,8 @@ urlpatterns = [
     path("", include("mvp.urls")),
     # The endpoint an open page holds to hear that something on disk changed.
     path("__reload__/", include("django_browser_reload.urls")),
+    # The documentation, written in Markdown under demo/docs. It is the site's
+    # main app, so its contents are the sidebar on every page. Mounted last: the
+    # app answers every address nothing above it claims.
+    mount("", docs, main=True),
 ]
