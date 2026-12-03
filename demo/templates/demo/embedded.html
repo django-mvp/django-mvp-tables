@@ -1,0 +1,23 @@
+{% extends "page_view.html" %}
+{% comment %}
+  One component, three places: inside a card with the card's own header,
+  inside a dialog, and on its own as a box of a fixed height.
+{% endcomment %}
+{% block page.content %}
+  <div class="grid gap-6 xl:grid-cols-2">
+    <c-card>
+      <c-card.header title="Low stock" icon="table">
+        <c-slot name="actions"><c-button size="sm" text="Open in a dialog" type="button" onclick="featured_dialog.showModal()" /></c-slot>
+      </c-card.header>
+      <c-mvp-tables.table :table="low_stock" flush />
+    </c-card>
+    <c-mvp-tables.table :table="recent" title="Newest products" height="24rem">
+      <c-slot name="meta"><span>The last six added</span></c-slot>
+      <c-slot name="actions"><c-button size="sm" text="View all" href="{% url 'djangotables2' %}" /></c-slot>
+    </c-mvp-tables.table>
+  </div>
+  <c-modal id="featured_dialog" size="xl" closable>
+    <c-modal.header title="Featured products" />
+    <c-mvp-tables.table :table="featured" flush height="28rem" />
+  </c-modal>
+{% endblock page.content %}

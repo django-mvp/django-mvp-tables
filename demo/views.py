@@ -53,8 +53,12 @@ class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
 
 
 class CustomToolbarTableView(MVPTableView):
-    """The product table with a toolbar a project has filled in for itself."""
+    """The product table with a toolbar a project has filled in for itself.
 
+    Its filters sit beside the table on a wide screen rather than in a drawer.
+    """
+
+    table_filters_as = "beside"
     model = Product
     table_class = ProductTable
     template_name = "demo/table_custom_toolbar.html"
@@ -91,6 +95,26 @@ class ColumnBehaviourTableView(MVPTableView):
     table_class = ColumnBehaviourTable
     paginate_by = 25
     page_title = "Column behaviour"
+
+
+class EmbeddedTablesView(MVPTemplateView):
+    """The same table component in a card, in a dialog and on its own."""
+
+    template_name = "demo/embedded.html"
+    page_title = "Tables anywhere"
+    page_subtitle = "One table component in a card, a dialog and a plain box"
+    breadcrumbs = [{"text": "Tables anywhere"}]
+
+    def get_context_data(self, **kwargs):
+        """Build three small tables over the demo's products."""
+        context = super().get_context_data(**kwargs)
+        products = Product.objects.order_by("stock")
+        context["low_stock"] = ProductTable(products.filter(pk__in=list(products.values_list("pk", flat=True)[:8])), request=self.request, prefix="low-")
+        context["featured"] = ProductTable(
+            products.filter(is_featured=True), request=self.request, prefix="feat-"
+        )
+        context["recent"] = ProductTable(products.filter(pk__in=list(products.order_by("-pk").values_list("pk", flat=True)[:6])), request=self.request, prefix="new-")
+        return context
 
 
 class ProductCreateView(MVPCreateView):

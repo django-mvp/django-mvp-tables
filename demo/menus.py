@@ -41,6 +41,11 @@ AppMenu.extend(
                     view_name="table-bare",
                     extra_context={"label": "Bare table", "icon": "table"},
                 ),
+                MenuItem(
+                    name="table-anywhere",
+                    view_name="table-anywhere",
+                    extra_context={"label": "Tables anywhere", "icon": "table"},
+                ),
             ],
         ),
     ]

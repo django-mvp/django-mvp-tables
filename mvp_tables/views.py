@@ -38,6 +38,10 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
 
     base_template_name = "table_view.html"
     page_type = "table"
+    #: Where the filters that are not in the toolbar sit: ``"drawer"`` keeps
+    #: them in a drawer over the table, opened from the Filters button, and
+    #: ``"beside"`` puts them in a column next to the table on a wide screen.
+    table_filters_as = "drawer"
 
     def __init_subclass__(cls, **kwargs):
         """Refuse ``order_by`` on the view as the class is defined.
@@ -174,6 +178,7 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         context = super().get_context_data(**kwargs)
         table = context["table"]
         context["table_sort"] = self.request.GET.get(table.prefixed_order_by_field, "")
+        context["table_filters_as"] = self.table_filters_as
         # A table with pagination turned off has no page, and then neither does
         # the view.
         page = getattr(table, "page", None)

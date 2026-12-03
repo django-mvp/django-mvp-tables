@@ -86,7 +86,7 @@
 
 .mvp-table-region thead tr,
 .mvp-table-region tfoot tr {
-  background-color: var(--color-base-100);
+  background-color: var(--mvp-table-head-bg, var(--color-base-100));
 }
 
 /* A stuck cell has a line and a shadow on each axis, and a pinned column's
@@ -113,17 +113,6 @@
    names those edges. */
 .mvp-table-over-top thead :is(th, td) {
   --mvp-table-shade-y: 0 1px 2px 0 var(--mvp-table-shade);
-}
-
-/* A table that fills the page is on the page's own ground, toolbar and pager
-   included, and the lines between them are the weight of a row's. */
-.mvp-table-page .mvp-table-region {
-  --color-base-100: var(--root-bg);
-}
-
-.mvp-table-page :is(.mvp-table-toolbar, .mvp-table-pager) {
-  background-color: var(--root-bg);
-  border-color: color-mix(in oklch, var(--color-base-content) 5%, #0000);
 }
 
 /* A row lights up under the pointer, so the eye can follow it across a table
@@ -274,4 +263,231 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+
+/* The table box (<c-mvp-tables.table>). A table is a raised surface, base-100,
+   on the page's base-200, as django-mvp gives cards and dialogs: a line round
+   it, the theme's box radius and a light shadow. Inside it, the header and
+   the pager share the box's ground, and the heading and footer rows sit a
+   step down, between base-100 and base-200, so the columns read as a band of
+   their own in every theme. Every colour is a theme variable, so a theme
+   that moves base-100, base-200 or the line moves the table with it. */
+.mvp-table {
+  --mvp-table-line: var(--color-line, color-mix(in oklab, var(--color-base-300) 85%, var(--color-base-content)));
+  --mvp-table-head-bg: color-mix(in oklab, var(--color-base-300) 40%, var(--color-base-100));
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
+  border: 1px solid var(--mvp-table-line);
+  border-radius: var(--radius-box);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mvp-table.mvp-table-flush {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Filling the element it sits in, for a table that is the whole page. */
+.mvp-table.mvp-table-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.mvp-table > .mvpl {
+  flex: 1 1 auto;
+  min-height: 0;
+  --mvpl-line: var(--mvp-table-line);
+  --mvpl-sidebar-bg: var(--color-base-100);
+}
+
+/* The rows are the only thing that scrolls: the grid holds still and hands
+   the page area whatever height the header and the pager leave, and the scroll
+   region inside it scrolls both ways, so the heading row stays pinned. A box
+   with no height grows with its rows and nothing scrolls. */
+.mvp-table > .mvpl > .mvpl-grid {
+  overflow: hidden;
+}
+
+.mvp-table > .mvpl > .mvpl-grid > .mvpl-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mvp-table .mvp-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The header: the heading and the actions on one row, the toolbar under it. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--mvp-table-line);
+  background-color: var(--color-base-100);
+}
+
+.mvp-table-titlebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2rem;
+}
+
+.mvp-table-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+
+.mvp-table-title-text {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.mvp-table-heading :is(p, span, div) {
+  font-size: 0.875rem;
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+}
+
+.mvp-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.mvp-table-toolbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mvp-table-toolbar-row:has(> :only-child:empty) {
+  display: none;
+}
+
+.mvp-table-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The search takes the width the other toolbar filters leave. */
+.mvp-table-filter-form > :first-child + * {
+  flex: 1 1 16rem;
+  max-width: 28rem;
+}
+
+/* The column headings: small, set apart by weight and colour rather than size. */
+.mvp-table .mvp-table-region thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  padding-block: 0.625rem;
+}
+
+.mvp-table .mvp-table-region thead th a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mvp-table .mvp-table-region thead th a:hover {
+  color: var(--color-base-content);
+}
+
+.mvp-table .mvp-table-region tfoot :is(th, td) {
+  font-weight: 600;
+  color: var(--color-base-content);
+}
+
+.mvp-table .mvp-table-region tbody :is(th, td) {
+  border-color: color-mix(in oklab, var(--mvp-table-line) 60%, transparent);
+}
+
+.mvp-table .mvp-table-region :is(th, td):first-child {
+  padding-inline-start: 1rem;
+}
+
+.mvp-table .mvp-table-region :is(th, td):last-child {
+  padding-inline-end: 1rem;
+}
+
+/* The pager, under the rows. */
+.mvp-table > .mvpl > .mvpl-grid > .mvp-table-footer {
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--mvp-table-line);
+  background-color: var(--color-base-100);
+  box-shadow: none;
+}
+
+/* The filter sidebar: its heading, the fields, and Apply and Clear at its foot. */
+.mvp-table-filters > .mvpl-panel {
+  border-inline-start: 1px solid var(--mvp-table-line);
+}
+
+.mvp-table-filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0.5rem 1rem;
+}
+
+.mvp-table-filters-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mvp-table-filters-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0 1rem 1rem;
+}
+
+.mvp-table-filters-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--mvp-table-line);
+}
+
+/* A table page keeps the box off the shell's edges, as any page's content is. */
+.mvp-page-fill.mvp-table-page {
+  padding: 0.5rem 1rem 1rem;
+}
+
+@media (width >= 64rem) {
+  .mvp-page-fill.mvp-table-page {
+    padding: 0.75rem 1.5rem 1.5rem;
+  }
+}
+
+/* On a table page the box takes the height the page title leaves. */
+.mvp-table-page-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
