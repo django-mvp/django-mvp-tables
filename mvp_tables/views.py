@@ -38,6 +38,9 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
 
     base_template_name = "table_view.html"
     page_type = "table"
+    page_class = "mvp-table-page"
+    #: A table is as wide as the page allows: its columns need the room.
+    page_width = "full"
     #: Where the filters that are not in the toolbar sit: ``"drawer"`` keeps
     #: them in a drawer over the table, opened from the Filters button, and
     #: ``"beside"`` puts them in a column next to the table on a wide screen.

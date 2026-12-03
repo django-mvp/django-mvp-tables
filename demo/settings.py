@@ -142,6 +142,9 @@ EASY_ICONS = {
 
 # Deep-merged over django-mvp's defaults, so only the differences appear here.
 MVP_CONFIG = {
+    # A table page draws its title as any other page does: eyebrow, heading
+    # and lead stacked.
+    "page_title": {"layout": {"table": "default"}},
     "layout": {
         "sidebar": {
             "title": "django-mvp-tables",

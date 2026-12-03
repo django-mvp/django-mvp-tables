@@ -29,8 +29,13 @@ Only the rows scroll. A box with no height grows with its rows.
 
 Slots: `meta`, `actions`, `toolbar`, `filters`, `filters_footer`, `footer`.
 
-`MVPTableView` draws the page title on the page's ground and one filled `<c-mvp-tables.table>` under it.
+`MVPTableView` is django-mvp's standard page (`page_view.html`): the title as every page draws it, full
+width, with one `<c-mvp-tables.table>` as the page's content. The box is at most as tall as the screen
+under the app header, so the title scrolls away and the table then fills the view.
 `table_filters_as` on the view picks drawer or beside. The default is drawer.
+
+The demo sets the `table` title layout to `default`. django-mvp's own default for table pages is still
+`compact`, which draws eyebrow, heading and lead on one line; that default belongs in django-mvp.
 
 ## Look
 
