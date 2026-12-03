@@ -486,3 +486,27 @@
     max-height: calc(100dvh - var(--mvp-header-h, 4rem) - 7rem);
   }
 }
+
+/* A table that fills the page (table_view_fill.html): the box meets the
+   shell's edges, takes the whole height under the app header, and draws no
+   border, radius or shadow of its own. The header, the rows and the pager
+   keep their lines, so the structure is the same as in a card. */
+.mvp-table-page-fill .mvp-table-page-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mvp-table-page.mvp-table-page-fill .mvp-table-page-region > .mvp-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mvp-table-page-fill .mvp-table > .mvpl {
+  height: 100%;
+}

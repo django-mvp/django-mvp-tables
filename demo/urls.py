@@ -19,6 +19,7 @@ urlpatterns = [
         views.ColumnBehaviourTableView.as_view(),
         name="table-column-behaviour",
     ),
+    path("django-tables2/fill/", views.FillTableView.as_view(), name="table-fill"),
     path("django-tables2/anywhere/", views.EmbeddedTablesView.as_view(), name="table-anywhere"),
     path("products/create/", views.ProductCreateView.as_view(), name="product-create"),
     path(

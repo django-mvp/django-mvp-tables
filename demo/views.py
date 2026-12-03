@@ -52,6 +52,12 @@ class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
     toolbar_filters = ["q", "status", "category", "o"]
 
 
+class FillTableView(DataTablesView):
+    """The product table filling the whole page, as an application screen."""
+
+    template_name = "table_view_fill.html"
+
+
 class CustomToolbarTableView(MVPTableView):
     """The product table with a toolbar a project has filled in for itself.
 

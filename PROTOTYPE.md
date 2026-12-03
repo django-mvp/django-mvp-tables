@@ -29,16 +29,18 @@ Only the rows scroll. A box with no height grows with its rows.
 
 Slots: `meta`, `actions`, `toolbar`, `filters`, `filters_footer`, `footer`.
 
-`MVPTableView` is django-mvp's standard page (`page_view.html`): the title as every page draws it, full
-width, with one `<c-mvp-tables.table>` as the page's content. The box is at most as tall as the screen
-under the app header, so the title scrolls away and the table then fills the view.
-`table_filters_as` on the view picks drawer or beside. The default is drawer.
-`table_title` on the view picks where the page title goes: `card` (default) draws it at the top left of
-the box with the row count in a badge beside it, and no page title; `page` draws django-mvp's page title
-above the box and the box shows "60 products".
+## The two page templates
 
-The demo sets the `table` title layout to `default`. django-mvp's own default for table pages is still
-`compact`, which draws eyebrow, heading and lead on one line; that default belongs in django-mvp.
+The box's structure is the same wherever it goes. Only the wrapper around it changes.
+
+- `table_view.html` (the default) is django-mvp's standard page, full width, with the box as the page's
+  content. `page.title` is emptied: the page title is at the top left of the box with the row count in
+  a badge beside it. The box is at most as tall as the screen under the app header.
+- `table_view_fill.html` draws the box filling the whole page: it meets the shell's edges, takes all
+  the height under the app header and draws no border or radius of its own. Choose it with
+  `template_name = "table_view_fill.html"` on the view.
+
+`table_filters_as` on the view picks drawer or beside. The default is drawer.
 
 ## Look
 
@@ -49,7 +51,8 @@ variable.
 
 ## Demo pages
 
-- `/django-tables2/`: full-page table, filters in a drawer
+- `/django-tables2/`: standard page, filters in a drawer
+- `/django-tables2/fill/`: the same table filling the page
 - `/django-tables2/custom-toolbar/`: filters beside the table
 - `/django-tables2/anywhere/`: the component in a card, in a dialog and as a fixed-height box
 - `/django-tables2/bare/`, `/django-tables2/none/`, `/django-tables2/column-behaviour/`

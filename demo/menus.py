@@ -22,6 +22,11 @@ AppMenu.extend(
                     extra_context={"label": "Full-page table", "icon": "table"},
                 ),
                 MenuItem(
+                    name="table-fill",
+                    view_name="table-fill",
+                    extra_context={"label": "Filling the page", "icon": "table"},
+                ),
+                MenuItem(
                     name="table-custom-toolbar",
                     view_name="table-custom-toolbar",
                     extra_context={"label": "Custom toolbar", "icon": "table"},
