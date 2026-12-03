@@ -25,15 +25,15 @@
       These are the names for each part of a table. Blue parts are optional: each is a sub-component you declare inside the table, and a part you don't declare isn't there. Grey parts come from the django-tables2 table itself.
     </c-mvp.text>
     <div class="doc-parts" aria-label="The parts of a table">
-      <div class="doc-part"><span><b>Title bar</b>: title, badges … actions, Filters button</span><code>c-mvp-tables.table.title-bar</code></div>
-      <div class="doc-part"><span><b>Toolbar</b>: search and the toolbar filters</span><code>c-mvp-tables.table.toolbar</code></div>
+      <div class="doc-part"><span><b>Title bar</b>: title, row count … Add</span><code>c-mvp-tables.table.title-bar</code></div>
+      <div class="doc-part"><span><b>Toolbar</b>: search and the toolbar filters … Filters button</span><code>c-mvp-tables.table.toolbar</code></div>
       <div class="doc-sticky"><span><b>Header row</b>: the column headings, click to sort. Stays in view.</span><code>the Table's columns</code></div>
       <div class="doc-body"><span><b>Body</b>: the rows. The only part that scrolls.</span><code>the Table's data</code></div>
       <div class="doc-sticky"><span><b>Footer row</b>: totals. Stays in view.</span><code>column footers</code></div>
       <div class="doc-part"><span><b>Pager</b>: “Showing 1–25 of 60” and the pages</span><code>c-mvp-tables.table.pager</code></div>
     </div>
     <c-mvp.text>
-      The <b>filter panel</b>, <code>c-mvp-tables.table.filter-panel</code>, sits on the right. It is a drawer over the table, or a column beside the body on a wide table. Declaring it is also what puts the Filters button in the title bar.
+      The <b>filter panel</b>, <code>c-mvp-tables.table.filter-panel</code>, sits on the right. It is a drawer over the table, or a column beside the body on a wide table. Declaring it is also what puts the Filters button in the toolbar, or in the title bar when there is no toolbar.
     </c-mvp.text>
     <c-mvp.text>
       The whole thing is the <b>table layout</b>, <code>&lt;c-mvp-tables.table&gt;</code>, the wrapper you give the table to. A <b>table</b> is the django-tables2 <code>Table</code> class you write, with its columns and data. A <b>table page</b> is a page whose content is one table layout, and the <b>table view</b> is the class that serves it.
@@ -42,37 +42,52 @@
 
   <c-mvp.section title="Building a table" icon="table">
     <c-mvp.text>
-      Give the wrapper the table, then declare the parts you want inside it. This is the same as a django-mvp card or dialog: a card has a header because you put a <code>c-card.header</code> in it. Each part goes to its own place on the layout grid, so the order you write them in doesn't change the picture. It only sets the order the Tab key follows.
+      Give the wrapper the table, then declare the parts you want inside it, the same as a django-mvp card has a header because you put a <code>c-card.header</code> in it. Each part works with nothing set: it fills itself from the page, the way a table view's page provides the title, the row count, the filterset and the page of rows. A part with nothing to show isn't drawn. Each goes to its own place on the layout grid, so the order you write them in only sets the order the Tab key follows.
     </c-mvp.text>
-    <pre class="doc-code"><code>{% verbatim %}&lt;c-mvp-tables.table :table="table" label="Products"&gt;
-  &lt;c-mvp-tables.table.title-bar title="Products" :filter_count="applied"&gt;
-    &lt;c-slot name="badges"&gt;&lt;span class="badge badge-sm"&gt;60&lt;/span&gt;&lt;/c-slot&gt;
-    &lt;c-slot name="actions"&gt;&lt;c-button size="sm" variant="primary" text="Add" /&gt;&lt;/c-slot&gt;
-  &lt;/c-mvp-tables.table.title-bar&gt;
-  &lt;c-mvp-tables.table.toolbar&gt;
-    &lt;form id="filterForm"&gt;…search and toolbar filters…&lt;/form&gt;
-  &lt;/c-mvp-tables.table.toolbar&gt;
-  &lt;c-mvp-tables.table.filter-panel as="drawer"&gt;
-    …filter fields…
-    &lt;c-slot name="footer"&gt;&lt;c-button size="sm" text="Apply" type="submit" form="filterForm" /&gt;&lt;/c-slot&gt;
-  &lt;/c-mvp-tables.table.filter-panel&gt;
-  &lt;c-mvp-tables.table.pager&gt;
-    &lt;c-mvp.page.list.footer :page_obj="page_obj" /&gt;
-  &lt;/c-mvp-tables.table.pager&gt;
-&lt;/c-mvp-tables.table&gt;
-
-{# Just the rows, with nothing round them: #}
-&lt;c-mvp-tables.table :table="table" /&gt;{% endverbatim %}</code></pre>
+    <pre class="doc-code"><code>{% verbatim %}&lt;c-mvp-tables.table&gt;
+  &lt;c-mvp-tables.table.title-bar /&gt;
+  &lt;c-mvp-tables.table.toolbar /&gt;
+  &lt;c-mvp-tables.table.filter-panel /&gt;
+  &lt;c-mvp-tables.table.pager /&gt;
+&lt;/c-mvp-tables.table&gt;{% endverbatim %}</code></pre>
+    <c-mvp.text>
+      That is the whole of a table page's table. Leave a part out and the table hasn't got it. <code>&lt;c-mvp-tables.table /&gt;</code> on its own is just the rows.
+    </c-mvp.text>
     <table class="doc-table">
-      <thead><tr><th>Component</th><th>Props</th><th>Slots</th></tr></thead>
+      <thead><tr><th>Part</th><th>Fills itself with</th><th>From the page's</th></tr></thead>
       <tbody>
-        <tr><td><code>c-mvp-tables.table</code></td><td><code>table</code> (required), <code>height</code> (such as <code>24rem</code>; the body scrolls inside it), <code>label</code> (the body's accessible name), <code>id</code>, <code>class</code></td><td>the parts</td></tr>
-        <tr><td><code>.title-bar</code></td><td><code>title</code>, <code>icon</code>, <code>filter_count</code> (a badge on the Filters button), <code>class</code></td><td><code>badges</code> after the title, <code>actions</code> at the end. The default slot goes inside the heading.</td></tr>
-        <tr><td><code>.toolbar</code></td><td><code>class</code></td><td>the search and toolbar filters</td></tr>
-        <tr><td><code>.filter-panel</code></td><td><code>as</code>: <code>drawer</code> (default) at every width, or <code>beside</code> the body from <code>breakpoint</code> (default <code>lg</code>) up. <code>title</code> (default Filters), <code>class</code>.</td><td>the fields, and <code>footer</code> for Apply and Clear</td></tr>
-        <tr><td><code>.pager</code></td><td><code>class</code></td><td>the pager, usually <code>c-mvp.page.list.footer</code></td></tr>
+        <tr><td><code>c-mvp-tables.table</code></td><td>the header row, body and footer row</td><td><code>table</code></td></tr>
+        <tr><td><code>.title-bar</code></td><td>the title, the row count, Add</td><td><code>page</code> title, <code>result_count</code>, the create action</td></tr>
+        <tr><td><code>.toolbar</code></td><td>the search and toolbar filters, the filters applied, the Filters button</td><td><code>filter</code>, <code>toolbar_fields</code>, <code>refinements</code></td></tr>
+        <tr><td><code>.filter-panel</code></td><td>the other filter fields, Apply and Clear, drawer or beside</td><td><code>panel_fields</code>, <code>table_filters_as</code></td></tr>
+        <tr><td><code>.pager</code></td><td>the range shown and the pages</td><td><code>page_obj</code></td></tr>
       </tbody>
     </table>
+    <c-mvp.text>
+      Customise a part only when it needs to differ. Attributes change what it shows, and slots add to it: buttons in an <code>actions</code> slot sit next to the ones the part already has.
+    </c-mvp.text>
+    <table class="doc-table">
+      <thead><tr><th>Part</th><th>Attributes</th><th>Slots</th></tr></thead>
+      <tbody>
+        <tr><td><code>c-mvp-tables.table</code></td><td><code>table</code>, <code>height</code> (such as <code>24rem</code>; the body scrolls inside it), <code>label</code> (the body's accessible name), <code>id</code>, <code>class</code></td><td>the parts</td></tr>
+        <tr><td><code>.title-bar</code></td><td><code>title</code>, <code>icon</code>, <code>class</code></td><td><code>badges</code> after the row count, <code>actions</code> before Add. The default slot goes inside the heading.</td></tr>
+        <tr><td><code>.toolbar</code></td><td><code>filter</code> (another filterset), <code>filter_count</code>, <code>class</code></td><td><code>actions</code> before Filters. The default slot replaces the filterset's form.</td></tr>
+        <tr><td><code>.filter-panel</code></td><td><code>as</code>: <code>drawer</code> at every width, or <code>beside</code> the body from <code>breakpoint</code> (default <code>lg</code>) up. <code>title</code>, <code>class</code>.</td><td>The default slot replaces the fields, <code>footer</code> replaces Apply and Clear.</td></tr>
+        <tr><td><code>.pager</code></td><td><code>page_obj</code>, <code>class</code></td><td>The default slot replaces the pager.</td></tr>
+      </tbody>
+    </table>
+    <pre class="doc-code"><code>{% verbatim %}{# Columns and Export next to the Filters button #}
+&lt;c-mvp-tables.table.toolbar&gt;
+  &lt;c-slot name="actions"&gt;
+    &lt;c-button size="sm" text="Columns" /&gt;
+    &lt;c-button size="sm" text="Export" href="?export=csv" /&gt;
+  &lt;/c-slot&gt;
+&lt;/c-mvp-tables.table.toolbar&gt;
+
+{# A small table somewhere else, with a title of its own #}
+&lt;c-mvp-tables.table :table="recent" height="24rem"&gt;
+  &lt;c-mvp-tables.table.title-bar title="Newest products" /&gt;
+&lt;/c-mvp-tables.table&gt;{% endverbatim %}</code></pre>
   </c-mvp.section>
 
   <c-mvp.section title="Where it sits decides how it looks" icon="table">
@@ -107,7 +122,7 @@
 
   <c-mvp.section title="Using the table view" icon="table">
     <c-mvp.text>
-      <code>MVPTableView</code> serves a table page. It is django-mvp's list view with django-tables2's <code>SingleTableMixin</code>: you give it a model, a table class, a filterset and the page's title, and its template declares every part for you.
+      <code>MVPTableView</code> serves a table page. It is django-mvp's list view with django-tables2's <code>SingleTableMixin</code>: you give it a model, a table class, a filterset and the page's title. Its template declares the four parts, and each fills itself from what the view provides.
     </c-mvp.text>
     <pre class="doc-code"><code>from mvp_tables.views import MVPTableView
 
@@ -147,25 +162,25 @@ class ProductTableView(MVPTableView):
       </tbody>
     </table>
     <c-mvp.text>
-      To change a part on a table page, extend the template and override its block. Each part has a block of its own, so emptying a part's block removes the part.
+      To change a part on a table page, extend the template and override the part's block. Empty a block and the part is gone.
     </c-mvp.text>
     <table class="doc-table">
-      <thead><tr><th>Block</th><th>What it holds</th></tr></thead>
+      <thead><tr><th>Block</th><th>Holds</th></tr></thead>
       <tbody>
-        <tr><td><code>page.title_bar</code></td><td>the title bar. Inside it: <code>page.summary</code> (the row count badge) and <code>page.table_actions</code> (Add).</td></tr>
-        <tr><td><code>page.toolbar</code></td><td>the toolbar. Inside it: <code>page.filters</code> (the filter form) and <code>page.refinements</code> (the filters applied).</td></tr>
-        <tr><td><code>page.filter_panel</code></td><td>the filter panel. Inside it: <code>page.filter_fields</code>.</td></tr>
-        <tr><td><code>page.pager</code></td><td>the pager. Inside it: <code>page.pagination</code>.</td></tr>
+        <tr><td><code>page.title_bar</code></td><td><code>&lt;c-mvp-tables.table.title-bar /&gt;</code></td></tr>
+        <tr><td><code>page.toolbar</code></td><td><code>&lt;c-mvp-tables.table.toolbar /&gt;</code></td></tr>
+        <tr><td><code>page.filter_panel</code></td><td><code>&lt;c-mvp-tables.table.filter-panel /&gt;</code></td></tr>
+        <tr><td><code>page.pager</code></td><td><code>&lt;c-mvp-tables.table.pager /&gt;</code></td></tr>
         <tr><td><code>page.table</code></td><td>the whole table layout</td></tr>
         <tr><td><code>page.table_container</code></td><td>what the table layout sits in: the card</td></tr>
       </tbody>
     </table>
     <pre class="doc-code"><code>{% verbatim %}{% extends "table_view.html" %}
 
-{# Export next to Add #}
-{% block page.table_actions %}
-  {{ block.super }}
-  &lt;c-button size="sm" text="Export" icon="download" href="?export=csv" /&gt;
+{% block page.toolbar %}
+  &lt;c-mvp-tables.table.toolbar&gt;
+    &lt;c-slot name="actions"&gt;&lt;c-button size="sm" text="Export" href="?export=csv" /&gt;&lt;/c-slot&gt;
+  &lt;/c-mvp-tables.table.toolbar&gt;
 {% endblock %}
 
 {# No title bar #}

@@ -43,18 +43,19 @@ _Avoid_: list view (django-mvp's view that draws rows, not a table).
 The component `<c-mvp-tables.table>`: the wrapper a table is given to. The
 parts are sub-components declared inside it (`.title-bar`, `.toolbar`,
 `.filter-panel`, `.pager`), each placed on the layout grid by its class, so a
-part that isn't declared isn't there. It draws no surface of its own. What it
+part that isn't declared isn't there. Each part fills itself from the page's
+context, so a part declared with no attributes works. It draws no surface of its own. What it
 is placed in gives it one: a card, a dialog, or the page.
 _Avoid_: table box, table card (a card is one place it can go).
 
 **Title bar**:
 The top row of a table layout: the title, its badges (such as the row count),
-then the actions and the Filters button at the far end.
+then the actions (such as Add) at the far end.
 _Avoid_: table header (that is the header row).
 
 **Toolbar**:
 As in django-mvp: the search and the filters kept in view, here a row under
-the title bar.
+the title bar, with the Filters button at its end.
 
 **Header row**:
 The row of column headings. It stays at the top of the body while the rows
@@ -71,7 +72,7 @@ _Avoid_: footer used for the pager.
 **Filter panel**:
 As in django-mvp: the filters not kept in view. In a table layout it is a
 drawer, or a column beside the body on a wide layout. Declaring it puts the
-Filters button in the title bar.
+Filters button in the toolbar.
 
 **Template pack**:
 The django-tables2 template this package supplies, which draws a table in

@@ -322,6 +322,46 @@
   border-bottom: 1px solid var(--mvp-table-line);
 }
 
+/* The toolbar's row: the search and the toolbar filters, then its actions
+   and the Filters button at the end. */
+.mvp-table-toolbar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+/* With no form of its own the toolbar's buttons keep to the end. */
+.mvp-table-toolbar-row > .mvp-table-toolbar-end:only-child {
+  grid-column: 2;
+}
+
+.mvp-table-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+}
+
+/* On a narrow table, buttons of the toolbar's own beside the Filters button
+   take a row above the search, so the search keeps the width. */
+@container mvpl (width < 36rem) {
+  .mvp-table-toolbar-row:has(> .mvp-table-toolbar-end > :not(.mvpl-toggle)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mvp-table-toolbar-row:has(> .mvp-table-toolbar-end > :not(.mvpl-toggle)) > .mvp-table-toolbar-end {
+    order: -1;
+    justify-self: end;
+  }
+}
+
+/* The Filters button is the toolbar's. The title bar shows its own only for
+   a table with a filter panel and no toolbar. */
+.mvp-table > .mvpl > .mvpl-grid:has(> .mvp-table-toolbar) > .mvp-table-title-bar .mvp-table-filter-toggle {
+  display: none;
+}
+
 .mvp-table > .mvpl > .mvpl-grid:has(> .mvp-table-toolbar) > .mvp-table-title-bar {
   padding-bottom: 0.75rem;
   border-bottom: 0;

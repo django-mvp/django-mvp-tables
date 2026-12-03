@@ -1,28 +1,54 @@
-{# @description A table's filter panel: the filters not kept in view, on the right, opened by the title bar's Filters button. Leave it out and the table has no filter panel and no Filters button. #}
-{# @prop as:select['drawer','beside'] | default:"drawer" | description:"drawer: a drawer over the table at every width. beside: a column next to the body once the table is wide enough, a drawer below that." #}
+{# @description A table's filter panel, on the right. Declared on its own it fills itself from the page: the filterset's fields not in the toolbar, with Apply and Clear at its foot, as a drawer or beside the body as the view says. With no fields it isn't drawn. Leave it out and the table has no filter panel and no Filters button. #}
+{# @prop as:select['drawer','beside'] | description:"drawer: a drawer over the table at every width. beside: a column next to the body once the table is wide enough, a drawer below that. Defaults to the view's table_filters_as, else drawer." #}
 {# @prop breakpoint:select['md','lg','xl','2xl'] | default:"lg" | description:"With as=beside, the table width from which the panel is a column." #}
 {# @prop title:text | default:"Filters" | description:"The panel's heading." #}
 {# @prop class:text | description:"Extra classes on the panel." #}
-{# @slot The filter fields. — #}
-{# @slot:footer <c-button text="Apply" /> — At the foot of the panel, such as Apply and Clear. #}
-{% load i18n %}
-<c-vars as="drawer" breakpoint="lg" title class footer="" />
-<c-layout.sidebar side="right"
-                  label="{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}"
-                  view="HbF"
-                  behavior="{% if as == 'beside' %}auto{% else %}overlay{% endif %}"
-                  :breakpoint="breakpoint"
-                  drawer-width="22rem"
-                  width="18rem"
-                  class="mvp-table-filter-panel {{ class }}">
-  <c-layout.header class="mvp-table-filter-panel-head">
-    <span class="mvp-table-filter-panel-title">{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}</span>
-    <button type="button" class="btn btn-ghost btn-sm btn-square" data-mvpl-close aria-label="{% trans "Close filters" %}">
-      <c-icon name="x" aria-hidden="true" />
-    </button>
-  </c-layout.header>
-  <c-layout.body class="mvp-table-filter-panel-body">{{ slot }}</c-layout.body>
-  {% if footer %}
-    <c-layout.footer class="mvp-table-filter-panel-foot">{{ footer }}</c-layout.footer>
-  {% endif %}
-</c-layout.sidebar>
+{# @slot <input …> — Your own fields, in place of the filterset's. #}
+{# @slot:footer <c-button text="Apply" /> — Your own foot, in place of Apply and Clear. #}
+{% load i18n crispy_forms_tags %}
+{% comment %}
+  Left without a default, panel_fields, table_filters_as, clear_panel_url and
+  list_region_id come from the page around the component.
+{% endcomment %}
+<c-vars as="" breakpoint="lg" title="" class="" footer="" panel_fields table_filters_as clear_panel_url list_region_id />
+{% if slot.strip or panel_fields %}
+  {% with mode=as|default:table_filters_as|default:"drawer" %}
+    <c-layout.sidebar side="right"
+                      label="{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}"
+                      view="HbF"
+                      behavior="{% if mode == 'beside' %}auto{% else %}overlay{% endif %}"
+                      :breakpoint="breakpoint"
+                      drawer-width="22rem"
+                      width="18rem"
+                      class="mvp-table-filter-panel {{ class }}">
+      <c-layout.header class="mvp-table-filter-panel-head">
+        <span class="mvp-table-filter-panel-title">{% if title %}{{ title }}{% else %}{% trans "Filters" %}{% endif %}</span>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" data-mvpl-close aria-label="{% trans "Close filters" %}">
+          <c-icon name="x" aria-hidden="true" />
+        </button>
+      </c-layout.header>
+      <c-layout.body class="mvp-table-filter-panel-body">
+        {% if slot.strip %}{{ slot }}{% else %}{% for bound_field in panel_fields %}{{ bound_field|as_crispy_field }}{% endfor %}{% endif %}
+      </c-layout.body>
+      <c-layout.footer class="mvp-table-filter-panel-foot">
+        {% if footer %}
+          {{ footer }}
+        {% else %}
+          <c-button text="{% trans "Apply" %}" variant="primary" size="sm" type="submit" form="filterForm" only />
+          {% if clear_panel_url %}
+            <c-button text="{% trans "Clear" %}"
+                      href="{{ clear_panel_url }}"
+                      icon="x"
+                      size="sm"
+                      ghost
+                      hx-boost="true"
+                      hx-target="#{{ list_region_id }}"
+                      hx-select="#{{ list_region_id }}"
+                      hx-swap="outerHTML"
+                      only />
+          {% endif %}
+        {% endif %}
+      </c-layout.footer>
+    </c-layout.sidebar>
+  {% endwith %}
+{% endif %}

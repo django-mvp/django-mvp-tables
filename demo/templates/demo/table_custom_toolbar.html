@@ -1,11 +1,14 @@
 {% extends "table_view.html" %}
 {% comment %}
-  A project filling the toolbar for itself. The view names the search and two
-  filters for the panel; the rest of the filterset is behind Filters. Two more
-  buttons join Add in the title bar's actions.
+  A project adding to the toolbar. The toolbar still fills itself from the
+  page (the search, the two filters the view names, the Filters button); the
+  actions slot adds two buttons before Filters.
 {% endcomment %}
-{% block page.table_actions %}
-  <c-button icon="table" text="Columns" size="sm" type="button" />
-  <c-button icon="export" text="Export" size="sm" href="#" />
-  {{ block.super }}
-{% endblock page.table_actions %}
+{% block page.toolbar %}
+  <c-mvp-tables.table.toolbar>
+    <c-slot name="actions">
+      <c-button icon="table" text="Columns" size="sm" type="button" />
+      <c-button icon="export" text="Export" size="sm" href="#" />
+    </c-slot>
+  </c-mvp-tables.table.toolbar>
+{% endblock page.toolbar %}

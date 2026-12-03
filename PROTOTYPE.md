@@ -9,19 +9,22 @@ parts are sub-components declared inside it, the way a django-mvp card has a hea
 `c-card.header` is in it. Each part carries a layout class that places it on the grid, so a part that
 isn't declared isn't there and the order written changes only the Tab order.
 
-| Part | Sub-component | Props | Slots |
+Each part works declared bare, `<c-mvp-tables.table.toolbar />`: it fills itself from the page's
+context (cotton passes the page's context to a component, and a variable declared in `c-vars` with
+no default falls back to it). Attributes and slots only customise; an `actions` slot adds buttons
+next to the part's own. A part with nothing to show isn't drawn.
+
+| Part | Sub-component | Fills itself from | Customise with |
 |---|---|---|---|
-| title bar | `c-mvp-tables.table.title-bar` | `title`, `icon`, `filter_count` | default (in the heading), `badges`, `actions` |
-| toolbar | `c-mvp-tables.table.toolbar` | | default |
-| filter panel | `c-mvp-tables.table.filter-panel` | `as` (drawer, beside), `breakpoint`, `title` | default (fields), `footer` |
-| pager | `c-mvp-tables.table.pager` | | default |
+| title bar | `c-mvp-tables.table.title-bar` | page title, `result_count`, create action | `title`, `icon`; slots: default (in the heading), `badges`, `actions` |
+| toolbar | `c-mvp-tables.table.toolbar` | `filter`, `toolbar_fields`, `refinements`, `panel_applied_count`; Filters button | `filter`, `filter_count`; slots: default (own form), `actions` |
+| filter panel | `c-mvp-tables.table.filter-panel` | `panel_fields`, `table_filters_as`, `clear_panel_url` | `as`, `breakpoint`, `title`; slots: default (fields), `footer` |
+| pager | `c-mvp-tables.table.pager` | `page_obj` | `page_obj`; default slot |
 
-The header row, body and footer row come from the django-tables2 table. The wrapper's props are
-`table`, `height`, `label`, `id` and `class`. Its grid has four rows (title bar, toolbar, body with
-the filter panel beside it, pager); the layout code is fixed at `hHh lpR fFf`.
-
-The Filters button is a layout toggle in the title bar, which hides itself when no filter panel is
-declared.
+The wrapper takes `table` (from the page by default), `height`, `label`, `id` and `class`. Its grid
+has four rows (title bar, toolbar, body with the filter panel beside it, pager); the layout code is
+fixed at `hHh lpR fFf`. The Filters button is a layout toggle in the toolbar, which hides itself
+when there is no filter panel; the title bar has one too, shown only when there is no toolbar.
 
 ## Styling is additive
 

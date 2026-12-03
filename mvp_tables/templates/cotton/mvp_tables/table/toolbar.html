@@ -1,5 +1,58 @@
-{# @description A table's toolbar: the search and the filters kept in view, on a row under the title bar. Leave it out and the table has no toolbar. #}
+{# @description A table's toolbar. Declared on its own it fills itself from the page: the search and the toolbar filters of the view's filterset, the filters applied under them, and the Filters button when there is a filter panel. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
+{# @prop filter:text | description:"The filterset whose toolbar fields are drawn. Defaults to the page's." #}
+{# @prop filter_count:number | description:"How many of the filter panel's filters are applied, drawn as a badge on the Filters button. Defaults to the page's." #}
 {# @prop class:text | description:"Extra classes on the row." #}
-{# @slot <form class="mvp-table-filter-form">…</form> — The search and the toolbar filters. #}
-<c-vars class />
-<div class="mvp-table-toolbar {{ class }}" {{ attrs }}>{{ slot }}</div>
+{# @slot <form>…</form> — Your own search and filters, in place of the filterset's. #}
+{# @slot:actions <c-button size="sm" text="Columns" /> — Buttons at the end of the row, before Filters. #}
+{% load i18n %}
+{% comment %}
+  Left without a default, filter, toolbar_fields, panel_fields, table,
+  table_sort, refinements, clear_refinements_url and list_region_id come from
+  the page around the component.
+{% endcomment %}
+<c-vars class="" actions="" filter filter_count toolbar_fields panel_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
+{% if slot.strip or filter or actions or panel_fields %}
+  <div class="mvp-table-toolbar {{ class }}" {{ attrs }}>
+    <div class="mvp-table-toolbar-row">
+      {% if slot.strip %}
+        {{ slot }}
+      {% elif filter %}
+        <form id="filterForm"
+              method="get"
+              action="."
+              class="mvp-table-filter-form"
+              {% if list_region_id %}hx-boost="true" hx-target="#{{ list_region_id }}" hx-select="#{{ list_region_id }}" hx-swap="outerHTML"{% endif %}>
+          {# Enter in a text field submits only through a submit button, and some forms have none. #}
+          <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
+          {# The column headings write the order; the form keeps it when it submits. #}
+          {% if table_sort %}
+            <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
+          {% endif %}
+          {% for field in toolbar_fields %}
+            <c-mvp.page.list.filters.field :field="field" />
+          {% endfor %}
+        </form>
+      {% endif %}
+      <div class="mvp-table-toolbar-end">
+        {{ actions }}
+        {# Hides itself when the table has no filter panel. #}
+        <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
+          <c-icon name="filter" aria-hidden="true" />
+          <span class="max-sm:sr-only">{% trans "Filters" %}</span>
+          {% with count=filter_count|default:panel_applied_count %}
+            {% if count > 0 %}<span class="badge badge-primary badge-sm">{{ count }}</span>{% endif %}
+          {% endwith %}
+        </c-layout.toggle>
+      </div>
+    </div>
+    {% if not slot.strip and refinements %}
+      <c-mvp.page.list.refinements :refinements="refinements"
+                                   :clear_refinements_url="clear_refinements_url"
+                                   hx-boost="true"
+                                   hx-target="#{{ list_region_id }}"
+                                   hx-select="#{{ list_region_id }}"
+                                   hx-swap="outerHTML"
+                                   only />
+    {% endif %}
+  </div>
+{% endif %}
