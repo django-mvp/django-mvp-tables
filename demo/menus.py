@@ -13,9 +13,20 @@ AppMenu.extend(
             extra_context={"label": "Overview", "icon": "overview"},
         ),
         MenuItem(
-            name="docs",
-            view_name="docs",
-            extra_context={"label": "How it works", "icon": "overview"},
+            name="documentation",
+            extra_context={"label": "Documentation", "icon": "overview"},
+            children=[
+                MenuItem(
+                    name="docs",
+                    view_name="docs",
+                    extra_context={"label": "The table components", "icon": "table"},
+                ),
+                MenuItem(
+                    name="docs-view",
+                    view_name="docs-view",
+                    extra_context={"label": "The table view", "icon": "table"},
+                ),
+            ],
         ),
         MenuItem(
             name="table-pages",

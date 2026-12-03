@@ -53,7 +53,8 @@ removes the part. The toolbar brings the filter panel, so the page declares no p
 - `/django-tables2/`: standard page, filters in a drawer
 - `/django-tables2/fill/`: the same table filling the page
 - `/django-tables2/custom-toolbar/`: filters beside the table
-- `/docs/`: How it works, the documentation page for the view and the component
+- `/docs/`: the table components, how to declare and customise each part
+- `/docs/view/`: the table view, how to declare and configure it and change its parts
 - `/django-tables2/anywhere/`: the component in a card, in a dialog and straight on the page
 - `/django-tables2/bare/`, `/django-tables2/none/`, `/django-tables2/column-behaviour/`
 

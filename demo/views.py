@@ -103,13 +103,22 @@ class ColumnBehaviourTableView(MVPTableView):
     page_title = "Column behaviour"
 
 
-class DocsView(MVPTemplateView):
-    """How to use and configure the table layout and the table view."""
+class ComponentsDocsView(MVPTemplateView):
+    """How to declare and customise the table layout and its parts."""
 
-    template_name = "demo/docs.html"
-    page_title = "How it works"
-    page_subtitle = "The parts of a table, the component and the table view"
-    breadcrumbs = [{"text": "How it works"}]
+    template_name = "demo/docs_components.html"
+    page_title = "The table components"
+    page_subtitle = "The parts of a table and how to declare them"
+    breadcrumbs = [{"text": "The table components"}]
+
+
+class ViewDocsView(MVPTemplateView):
+    """How to declare and configure the table view."""
+
+    template_name = "demo/docs_view.html"
+    page_title = "The table view"
+    page_subtitle = "Declaring a table page, configuring it and changing its parts"
+    breadcrumbs = [{"text": "The table view"}]
 
 
 class EmbeddedTablesView(MVPTemplateView):
