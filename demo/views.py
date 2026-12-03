@@ -106,11 +106,21 @@ class EmbeddedTablesView(MVPTemplateView):
         """Build three small tables over the demo's products."""
         context = super().get_context_data(**kwargs)
         products = Product.objects.order_by("stock")
-        context["low_stock"] = ProductTable(products.filter(pk__in=list(products.values_list("pk", flat=True)[:8])), request=self.request, prefix="low-")
+        context["low_stock"] = ProductTable(
+            products.filter(pk__in=list(products.values_list("pk", flat=True)[:8])),
+            request=self.request,
+            prefix="low-",
+        )
         context["featured"] = ProductTable(
             products.filter(is_featured=True), request=self.request, prefix="feat-"
         )
-        context["recent"] = ProductTable(products.filter(pk__in=list(products.order_by("-pk").values_list("pk", flat=True)[:6])), request=self.request, prefix="new-")
+        context["recent"] = ProductTable(
+            products.filter(
+                pk__in=list(products.order_by("-pk").values_list("pk", flat=True)[:6])
+            ),
+            request=self.request,
+            prefix="new-",
+        )
         return context
 
 

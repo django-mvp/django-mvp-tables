@@ -9,6 +9,7 @@ Give it a model and a django-tables2 table class, and a title for the page:
 ```python
 from mvp_tables.views import MVPTableView
 
+
 class ProductTableView(MVPTableView):
     model = Product
     table_class = ProductTable
@@ -30,12 +31,13 @@ class ProductTableView(MVPTableView):
     model = Product
     table_class = ProductTable
     filterset_class = ProductFilter
-    toolbar_filters = ["q", "status", "category"]   # in the toolbar; the rest go in the filter panel
-    table_filters_as = "drawer"                     # or "beside"
+    # In the toolbar. The rest go in the filter panel.
+    toolbar_filters = ["q", "status", "category"]
+    table_filters_as = "drawer"  # or "beside"
     paginate_by = 25
-    show_create_action = True                       # Add, in the title bar
-    create_form_class = ProductForm                 # Add opens this form in a dialog
-    page_title = "Products"                         # also the title bar's title
+    show_create_action = True  # Add, in the title bar
+    create_form_class = ProductForm  # Add opens this form in a dialog
+    page_title = "Products"  # also the title bar's title
     page_eyebrow = "Catalogue"
     page_lead = "Every product, sortable by any column."
 ```
