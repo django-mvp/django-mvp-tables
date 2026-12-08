@@ -2,6 +2,8 @@
 
 # MVPTemplateView, not TemplateView: it supplies the page title, subtitle and
 # breadcrumbs the application shell draws around the content.
+from django.shortcuts import redirect
+from django.utils.functional import cached_property
 from mvp.views import MVPCreateView, MVPTemplateView, MVPUpdateView
 
 from demo.filters import ProductFilter
@@ -10,88 +12,111 @@ from demo.models import Product
 from demo.tables import ColumnBehaviourTable, ProductTable
 from mvp_tables.views import MVPTableView
 
-#: The title layouts django-mvp ships, for ``?title_layout=``.
-TITLE_LAYOUTS = ("default", "inline", "compact", "centred")
+#: What the demo's Configure form can change on the table view, in the order it
+#: draws them: ``(name, label, ((value, label), ...))``. The first value of each
+#: is the default. The demo reads them, and nothing in the package does.
+OPTIONS = (
+    ("surface", "Surface", (("card", "In a card"), ("page", "Filling the page"))),
+    ("fit", "Height", (("screen", "Fit the screen"), ("content", "As tall as its rows"))),
+    ("filters", "Filters", (("drawer", "In a drawer"), ("beside", "Beside the table"), ("off", "None"))),
+    ("title_bar", "Title bar", (("on", "Shown"), ("off", "Left out"))),
+    ("toolbar", "Toolbar", (("on", "Shown"), ("off", "Left out"))),
+    ("search", "Search", (("on", "Shown"), ("off", "Turned off"))),
+    ("buttons", "Extra toolbar buttons", (("off", "None"), ("on", "Columns and Export"))),
+    ("pager", "Pager", (("on", "Shown"), ("off", "Left out, every row on one page"))),
+    ("rows", "Rows", (("all", "60 products"), ("few", "5 products"), ("none", "No products"))),
+    ("columns", "Columns", (("products", "Products"), ("behaviour", "Column behaviour"))),
+)
+SESSION_KEY = "table_demo_config"
 
 
-class TitleLayoutFromQueryMixin:
-    """Let ``?title_layout=`` choose the page's title layout.
+class TableDemoView(MVPTableView):
+    """One table view whose configuration the Configure form changes.
 
-    The demo uses it to show each layout on the same table.
+    The form sends its choices back as query parameters. The view keeps them in
+    the session and redirects to the plain address, so sorting, searching and
+    paging do not lose them. This exists only to demonstrate the package.
     """
-
-    def get_page_title_layout(self):
-        """Return the layout named in the query string, or the page's own."""
-        chosen = self.request.GET.get("title_layout")
-        return chosen if chosen in TITLE_LAYOUTS else super().get_page_title_layout()
-
-
-class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
-    """The product table: search, filters, sortable columns, a footer row and pages."""
 
     model = Product
     table_class = ProductTable
-    paginate_by = 25
+    template_name = "demo/table_demo.html"
     show_create_action = True
     create_form_class = ProductForm
     page_title = "Products"
-    page_eyebrow = "Catalogue"
-    page_lead = "Every product, sortable by any column."
+    paginate_by = 25
     # A list page's filterset, sort included. The column headings sort the table,
     # so the view drops the sort.
     filterset_class = ProductFilter
     toolbar_filters = ["q", "status", "category", "o"]
 
+    def get(self, request, *args, **kwargs):
+        """Store a submitted configuration, then show the page without it."""
+        names = {name for name, _label, _choices in OPTIONS}
+        if "reset" in request.GET:
+            request.session.pop(SESSION_KEY, None)
+            return redirect(request.path)
+        chosen = {k: v for k, v in request.GET.items() if k in names}
+        if chosen:
+            request.session[SESSION_KEY] = chosen
+            return redirect(request.path)
+        return super().get(request, *args, **kwargs)
 
-class FillTableView(DataTablesView):
-    """The product table filling the whole page, as an application screen."""
+    @cached_property
+    def config(self):
+        """Return the chosen value of every option, the default where none is."""
+        stored = self.request.session.get(SESSION_KEY, {})
+        return {
+            name: stored[name] if stored.get(name) in dict(choices) else choices[0][0]
+            for name, _label, choices in OPTIONS
+        }
 
-    template_name = "table_view_fill.html"
+    @property
+    def table_fit(self):
+        """The height choice."""
+        return self.config["fit"]
 
+    @property
+    def table_filters_as(self):
+        """Beside the table, or in a drawer."""
+        return "beside" if self.config["filters"] == "beside" else "drawer"
 
-class CustomToolbarTableView(MVPTableView):
-    """The product table with a toolbar a project has filled in for itself.
+    def get_table_class(self):
+        """Return the table the columns choice names."""
+        return ColumnBehaviourTable if self.config["columns"] == "behaviour" else ProductTable
 
-    Its filters sit beside the table on a wide screen rather than in a drawer.
-    """
-
-    table_filters_as = "beside"
-    model = Product
-    table_class = ProductTable
-    template_name = "demo/table_custom_toolbar.html"
-    page_title = "Stock"
-    page_lead = "Every product, with what is left of it."
-    paginate_by = 25
-    show_create_action = True
-    filterset_class = ProductFilter
-    toolbar_filters = ["q", "status", "priority"]
-
-
-class EmptyTableView(DataTablesView):
-    """The product table with no records in it."""
-
-    page_title = "No products"
+    def get_paginate_by(self, queryset):
+        """Return no page size when the pager is left out."""
+        return None if self.config["pager"] == "off" else self.paginate_by
 
     def get_queryset(self):
-        """Return no products at all."""
-        return Product.objects.none()
+        """Return all, five or none of the products."""
+        products = super().get_queryset()
+        if self.config["rows"] == "none":
+            return products.none()
+        if self.config["rows"] == "few":
+            return products.filter(pk__in=list(products.values_list("pk", flat=True)[:5]))
+        return products
 
-
-class BareTableView(MVPTableView):
-    """A table with no search, filter, add action or pagination."""
-
-    model = Product
-    table_class = ProductTable
-    page_title = "Bare table"
-
-
-class ColumnBehaviourTableView(MVPTableView):
-    """Shrink, grow, wrap-with-a-maximum-width and no-wrap, each on its own column."""
-
-    model = Product
-    table_class = ColumnBehaviourTable
-    paginate_by = 25
-    page_title = "Column behaviour"
+    def get_context_data(self, **kwargs):
+        """Add the choices the template and its form read."""
+        context = super().get_context_data(**kwargs)
+        context["demo_config"] = self.config
+        context["demo_base"] = (
+            "table_view_fill.html" if self.config["surface"] == "page" else "table_view.html"
+        )
+        context["demo_options"] = [
+            {
+                "name": name,
+                "label": label,
+                "choices": [
+                    {"value": value, "label": text, "selected": value == self.config[name]}
+                    for value, text in choices
+                ],
+            }
+            for name, label, choices in OPTIONS
+        ]
+        return context
 
 
 class EmbeddedTablesView(MVPTemplateView):

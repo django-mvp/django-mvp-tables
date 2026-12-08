@@ -1,0 +1,48 @@
+{% extends demo_base %}
+{% comment %}
+  The table view with a Configure form in the header. The form sends its
+  choices to the view, which keeps them and hands each one to the table here:
+  a part is left out by emptying its block, and the toolbar's own attributes
+  turn its search and filters off.
+{% endcomment %}
+{% block app.navbar.end %}
+  {{ block.super }}
+  <div class="dropdown dropdown-end">
+    <div tabindex="0" role="button" class="btn btn-sm btn-primary">Configure</div>
+    <form method="get" class="dropdown-content card bg-base-100 border border-base-300 shadow-lg z-50 w-80 p-4 mt-2 flex flex-col gap-3">
+      <p class="text-sm text-base-content/70">Change how this table view is configured. For this demo only.</p>
+      {% for option in demo_options %}
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold">{{ option.label }}</span>
+          <select name="{{ option.name }}" class="select select-sm w-full">
+            {% for choice in option.choices %}
+              <option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      {% endfor %}
+      <div class="flex items-center justify-between gap-2">
+        <a href="?reset=1" class="btn btn-sm btn-ghost">Reset</a>
+        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+      </div>
+    </form>
+  </div>
+{% endblock app.navbar.end %}
+{% block page.title_bar %}
+  {% if demo_config.title_bar == "on" %}<c-mvp-tables.table.title-bar />{% endif %}
+{% endblock page.title_bar %}
+{% block page.toolbar %}
+  {% if demo_config.toolbar == "on" %}
+    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'" filter="{% if demo_config.filters == 'off' %}false{% endif %}">
+      {% if demo_config.buttons == "on" %}
+        <c-slot name="actions">
+          <c-button icon="table" text="Columns" size="sm" type="button" />
+          <c-button icon="export" text="Export" size="sm" href="#" />
+        </c-slot>
+      {% endif %}
+    </c-mvp-tables.table.toolbar>
+  {% endif %}
+{% endblock page.toolbar %}
+{% block page.pager %}
+  {% if demo_config.pager == "on" %}<c-mvp-tables.table.pager />{% endif %}
+{% endblock page.pager %}

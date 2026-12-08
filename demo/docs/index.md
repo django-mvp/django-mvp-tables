@@ -9,13 +9,9 @@ Start with [](layout/index.md) to learn the parts of a table, then [](view.md) t
 
 ## The demo pages
 
-The pages under **Table pages** in the sidebar are the table layout and the table view at work. Each shows one state:
+The pages under **Demos** in the sidebar are the table layout and the table view at work:
 
-- **Full-page table**: the table view with search, filters, sortable columns, a footer row and pages.
-- **Filling the page**: the same table filling the page edge to edge.
-- **Custom toolbar**: a toolbar with buttons of its own and the filter panel beside the rows.
-- **Column behaviour**: one column for each column behaviour class.
-- **No results** and **Bare table**: a table with no rows, and a table with nothing round it.
+- **Table view**: one table view. Its **Configure** button, at the top right, opens a form that changes how the view is set up: the surface the table sits on, how it fits the screen's height, where the filters go, which parts are shown, the rows and the columns. The choices are for the demo only.
 - **Tables anywhere**: the table layout in a card, in a dialog and straight on a page.
 
 ```{toctree}

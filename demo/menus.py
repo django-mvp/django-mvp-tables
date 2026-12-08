@@ -13,37 +13,12 @@ from demo.mounted import docs
 docs.menu.append(
     MenuItem(
         name="table-pages",
-        extra_context={"label": "Table pages", "icon": "table"},
+        extra_context={"label": "Demos", "icon": "table"},
         children=[
             MenuItem(
                 name="table-full",
                 view_name="djangotables2",
-                extra_context={"label": "Full-page table", "icon": "table"},
-            ),
-            MenuItem(
-                name="table-fill",
-                view_name="table-fill",
-                extra_context={"label": "Filling the page", "icon": "table"},
-            ),
-            MenuItem(
-                name="table-custom-toolbar",
-                view_name="table-custom-toolbar",
-                extra_context={"label": "Custom toolbar", "icon": "table"},
-            ),
-            MenuItem(
-                name="table-column-behaviour",
-                view_name="table-column-behaviour",
-                extra_context={"label": "Column behaviour", "icon": "table"},
-            ),
-            MenuItem(
-                name="table-none",
-                view_name="table-none",
-                extra_context={"label": "No rows", "icon": "table"},
-            ),
-            MenuItem(
-                name="table-bare",
-                view_name="table-bare",
-                extra_context={"label": "Bare table", "icon": "table"},
+                extra_context={"label": "Table view", "icon": "table"},
             ),
             MenuItem(
                 name="table-anywhere",

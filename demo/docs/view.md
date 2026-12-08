@@ -34,6 +34,7 @@ class ProductTableView(MVPTableView):
     # In the toolbar. The rest go in the filter panel.
     toolbar_filters = ["q", "status", "category"]
     table_filters_as = "drawer"  # or "beside"
+    table_fit = "screen"  # or "content"
     paginate_by = 25
     show_create_action = True  # Add, in the title bar
     create_form_class = ProductForm  # Add opens this form in a dialog
@@ -50,6 +51,7 @@ class ProductTableView(MVPTableView):
 | `filterset_class` | the toolbar and the filter panel. No filterset, no filters and no filter panel. |
 | `toolbar_filters` | which filters sit in the toolbar. The rest go in the filter panel. |
 | `table_filters_as` | the filter panel as a `drawer` (the default) or `beside` the rows on a wide screen |
+| `table_fit` | how the page meets the height of the screen. `screen` (the default) fits the whole card under the app header, so the page doesn't scroll and only the rows do, with the heading row and the pager in sight. `content` lets the card be as tall as its rows, so the page scrolls and the table doesn't. |
 | `paginate_by` | the pager. Unset, no pager. |
 | `show_create_action`, `create_form_class` | Add, in the title bar |
 | `template_name` | the page template: see below |
@@ -60,8 +62,8 @@ Two page templates draw the same table. Only what it sits in changes.
 
 | Template | Looks like | Choose it with |
 |---|---|---|
-| `table_view.html` | django-mvp's standard page: eyebrow, title and lead, then the table in a card. The **Full-page table** demo page. | the default |
-| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. The **Filling the page** demo page. | `template_name = "table_view_fill.html"` |
+| `table_view.html` | django-mvp's standard page: eyebrow, title and lead, then the table in a card. The **Table view** demo page. | the default |
+| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. Choose **Filling the page** in the demo's Configure form. | `template_name = "table_view_fill.html"` |
 
 ## Using the components
 

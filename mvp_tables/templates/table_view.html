@@ -6,6 +6,11 @@
   title, at the start of its title bar with the row count beside it, so
   page.title is emptied here. table_view_fill.html puts the same table
   straight on the page, filling it, by overriding page.table_container.
+
+  table_fit decides how the page meets the screen's height. "screen" (the
+  default) fits the card inside the screen under the app header, so the page
+  has no scrollbar and the rows scroll inside the card. "content" lets the
+  card be as tall as its rows and the page scroll.
 {% endcomment %}
 {% block title %}
   {{ page.title }}
@@ -14,26 +19,36 @@
   {% endif %}
 {% endblock title %}
 {% block page.title %}{% endblock page.title %}
+{# The shell's footer belongs to a page that ends, and a screen-fitted one does not. #}
+{% block app.footer %}{% if table_fit != "screen" %}{{ block.super }}{% endif %}{% endblock app.footer %}
+{% block content %}
+  {% if table_fit == "screen" %}
+    <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-screen {{ page.class }}" only>
 {% block page.content %}
-  {# The region swapped as on a list page. It holds the whole table, filter panel included. #}
-  <div id="{{ list_region_id }}" class="mvp-table-page-region">
-    {% block page.table_container %}
-    <c-card class="mvp-table-page-card">
-    {% block page.table %}
-    <c-mvp-tables.table :label="page.title_args.title">
-      {% comment %}
-        Each part fills itself from this page's context. A block per part:
-        override one to customise the part, or empty it to leave the part out.
-      {% endcomment %}
-      {% block page.title_bar %}<c-mvp-tables.table.title-bar />{% endblock page.title_bar %}
-      {% block page.toolbar %}<c-mvp-tables.table.toolbar />{% endblock page.toolbar %}
-      {% block page.pager %}<c-mvp-tables.table.pager />{% endblock page.pager %}
-    </c-mvp-tables.table>
-    {% endblock page.table %}
-    </c-card>
-    {% endblock page.table_container %}
-  </div>
-{% endblock page.content %}
+        {# The region swapped as on a list page. It holds the whole table, filter panel included. #}
+        <div id="{{ list_region_id }}" class="mvp-table-page-region">
+          {% block page.table_container %}
+          <c-card class="mvp-table-page-card">
+          {% block page.table %}
+          <c-mvp-tables.table :label="page.title_args.title">
+            {% comment %}
+              Each part fills itself from this page's context. A block per part:
+              override one to customise the part, or empty it to leave the part out.
+            {% endcomment %}
+            {% block page.title_bar %}<c-mvp-tables.table.title-bar />{% endblock page.title_bar %}
+            {% block page.toolbar %}<c-mvp-tables.table.toolbar />{% endblock page.toolbar %}
+            {% block page.pager %}<c-mvp-tables.table.pager />{% endblock page.pager %}
+          </c-mvp-tables.table>
+          {% endblock page.table %}
+          </c-card>
+          {% endblock page.table_container %}
+        </div>
+      {% endblock page.content %}
+    </c-mvp.page>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock content %}
 {% block extra_js %}
   {{ block.super }}
   <script src="{% static 'js/list_view.js' %}"></script>
