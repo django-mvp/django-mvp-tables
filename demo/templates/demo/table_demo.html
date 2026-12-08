@@ -7,9 +7,16 @@
 {% endcomment %}
 {% block app.navbar.end %}
   {{ block.super }}
-  <div class="dropdown dropdown-end">
-    <div tabindex="0" role="button" class="btn btn-sm btn-primary">Configure</div>
-    <form method="get" class="dropdown-content card bg-base-100 border border-base-300 shadow-lg z-50 w-80 p-4 mt-2 flex flex-col gap-3">
+  {# A details element stays open while a select inside it is open, and is outside the swapped content, so it stays open as the page changes. #}
+  <details class="dropdown dropdown-end" id="demo-configure">
+    <summary class="btn btn-sm btn-primary">Configure</summary>
+    <form method="get"
+          hx-get="{% url 'djangotables2' %}"
+          hx-trigger="change"
+          hx-target="main"
+          hx-headers='{"X-Table-Demo": "1"}'
+          hx-swap="innerHTML"
+          class="dropdown-content card bg-base-100 border border-base-300 shadow-lg z-50 w-80 p-4 mt-2 flex flex-col gap-3">
       <p class="text-sm text-base-content/70">Change how this table view is configured. For this demo only.</p>
       {% for option in demo_options %}
         <label class="flex flex-col gap-1">
@@ -21,19 +28,30 @@
           </select>
         </label>
       {% endfor %}
-      <div class="flex items-center justify-between gap-2">
-        <a href="?reset=1" class="btn btn-sm btn-ghost">Reset</a>
-        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
-      </div>
+      <a href="?reset=1" class="btn btn-sm btn-ghost self-start">Reset</a>
     </form>
-  </div>
+  </details>
+  <script>
+    // Close the form on a click outside it or on Escape, the way a menu does.
+    (function () {
+      var menu = document.getElementById("demo-configure");
+      if (!menu || menu.dataset.wired) return;
+      menu.dataset.wired = "1";
+      document.addEventListener("click", function (event) {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") menu.open = false;
+      });
+    })();
+  </script>
 {% endblock app.navbar.end %}
 {% block page.title_bar %}
   {% if demo_config.title_bar == "on" %}<c-mvp-tables.table.title-bar />{% endif %}
 {% endblock page.title_bar %}
 {% block page.toolbar %}
   {% if demo_config.toolbar == "on" %}
-    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'" filter="{% if demo_config.filters == 'off' %}false{% endif %}">
+    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'" :filter="demo_filter">
       {% if demo_config.buttons == "on" %}
         <c-slot name="actions">
           <c-button icon="table" text="Columns" size="sm" type="button" />

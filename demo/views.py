@@ -34,8 +34,9 @@ class TableDemoView(MVPTableView):
     """One table view whose configuration the Configure form changes.
 
     The form sends its choices back as query parameters. The view keeps them in
-    the session and redirects to the plain address, so sorting, searching and
-    paging do not lose them. This exists only to demonstrate the package.
+    the session, so sorting, searching and paging do not lose them. The form
+    asks with htmx on every change and swaps the page's content, leaving the
+    form itself open. This exists only to demonstrate the package.
     """
 
     model = Product
@@ -59,8 +60,17 @@ class TableDemoView(MVPTableView):
         chosen = {k: v for k, v in request.GET.items() if k in names}
         if chosen:
             request.session[SESSION_KEY] = chosen
-            return redirect(request.path)
+            # The Configure form asks with htmx and swaps the page's content, so
+            # it is answered with the page itself. A plain request is sent on to
+            # the address without the choices in it.
+            if not request.headers.get("HX-Request"):
+                return redirect(request.path)
         return super().get(request, *args, **kwargs)
+
+    def is_region_request(self):
+        """Answer the Configure form, which swaps the page's content, with the content alone."""
+        # htmx sends the target's id and <main> has none, so the form says so itself.
+        return "X-Table-Demo" in self.request.headers or super().is_region_request()
 
     @cached_property
     def config(self):
@@ -102,6 +112,8 @@ class TableDemoView(MVPTableView):
         """Add the choices the template and its form read."""
         context = super().get_context_data(**kwargs)
         context["demo_config"] = self.config
+        # The toolbar's own value for "no filters" is the text "false".
+        context["demo_filter"] = "false" if self.config["filters"] == "off" else context.get("filter")
         context["demo_base"] = (
             "table_view_fill.html" if self.config["surface"] == "page" else "table_view.html"
         )
