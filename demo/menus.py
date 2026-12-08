@@ -18,12 +18,12 @@ docs.menu.append(
             MenuItem(
                 name="table-full",
                 view_name="djangotables2",
-                extra_context={"label": "Table view", "icon": "table"},
+                extra_context={"label": "Single table view", "icon": "table"},
             ),
             MenuItem(
-                name="table-anywhere",
-                view_name="table-anywhere",
-                extra_context={"label": "Tables anywhere", "icon": "table"},
+                name="table-multiple",
+                view_name="table-multiple",
+                extra_context={"label": "Multiple tables", "icon": "table"},
             ),
         ],
     )

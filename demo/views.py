@@ -4,6 +4,7 @@
 # breadcrumbs the application shell draws around the content.
 from django.shortcuts import redirect
 from django.utils.functional import cached_property
+from django_tables2 import RequestConfig
 from mvp.views import MVPCreateView, MVPTemplateView, MVPUpdateView
 
 from demo.filters import ProductFilter
@@ -21,9 +22,24 @@ SECTIONS = (
     (
         "Page",
         (
-            ("surface", "Surface", "choice", (("card", "Card"), ("page", "Fills the page"))),
-            ("fit", "Height", "choice", (("screen", "Fits the screen"), ("content", "Grows with its rows"))),
-            ("filters", "Filters", "choice", (("drawer", "Drawer"), ("beside", "Beside the table"), ("off", "None"))),
+            (
+                "surface",
+                "Surface",
+                "choice",
+                (("card", "Card"), ("page", "Fills the page")),
+            ),
+            (
+                "fit",
+                "Height",
+                "choice",
+                (("screen", "Fits the screen"), ("content", "Grows with its rows")),
+            ),
+            (
+                "filters",
+                "Filters",
+                "choice",
+                (("drawer", "Drawer"), ("beside", "Beside the table"), ("off", "None")),
+            ),
         ),
     ),
     (
@@ -33,7 +49,12 @@ SECTIONS = (
             ("add", "Add button", "toggle", (("on", "On"), ("off", "Off"))),
             ("toolbar", "Toolbar", "toggle", (("on", "On"), ("off", "Off"))),
             ("search", "Search", "toggle", (("on", "On"), ("off", "Off"))),
-            ("buttons", "Extra toolbar buttons", "toggle", (("off", "Off"), ("on", "On"))),
+            (
+                "buttons",
+                "Extra toolbar buttons",
+                "toggle",
+                (("off", "Off"), ("on", "On")),
+            ),
             ("pager", "Pager", "toggle", (("on", "On"), ("off", "Off"))),
             ("totals", "Totals row", "toggle", (("on", "On"), ("off", "Off"))),
         ),
@@ -42,7 +63,12 @@ SECTIONS = (
         "Data",
         (
             ("rows", "Rows", "choice", (("all", "60"), ("few", "5"), ("none", "None"))),
-            ("page_size", "Rows per page", "choice", (("25", "25"), ("10", "10"), ("50", "50"))),
+            (
+                "page_size",
+                "Rows per page",
+                "choice",
+                (("25", "25"), ("10", "10"), ("50", "50")),
+            ),
             ("columns", "Columns", "choice", (("all", "All"), ("few", "Five"))),
         ),
     ),
@@ -121,7 +147,9 @@ class TableDemoView(MVPTableView):
         """Leave out every column the five-column choice does not keep."""
         kwargs = super().get_table_kwargs()
         if self.config["columns"] == "few":
-            kwargs["exclude"] = [c for c in ProductTable.base_columns if c not in FEW_COLUMNS]
+            kwargs["exclude"] = [
+                c for c in ProductTable.base_columns if c not in FEW_COLUMNS
+            ]
         return kwargs
 
     def get_table(self, **kwargs):
@@ -145,7 +173,9 @@ class TableDemoView(MVPTableView):
         if self.config["rows"] == "none":
             return products.none()
         if self.config["rows"] == "few":
-            return products.filter(pk__in=list(products.values_list("pk", flat=True)[:5]))
+            return products.filter(
+                pk__in=list(products.values_list("pk", flat=True)[:5])
+            )
         return products
 
     def get_context_data(self, **kwargs):
@@ -153,9 +183,13 @@ class TableDemoView(MVPTableView):
         context = super().get_context_data(**kwargs)
         context["demo_config"] = self.config
         # The toolbar's own value for "no filters" is the text "false".
-        context["demo_filter"] = "false" if self.config["filters"] == "off" else context.get("filter")
+        context["demo_filter"] = (
+            "false" if self.config["filters"] == "off" else context.get("filter")
+        )
         context["demo_base"] = (
-            "table_view_fill.html" if self.config["surface"] == "page" else "table_view.html"
+            "table_view_fill.html"
+            if self.config["surface"] == "page"
+            else "table_view.html"
         )
         context["demo_sections"] = [
             {
@@ -167,7 +201,11 @@ class TableDemoView(MVPTableView):
                         "toggle": kind == "toggle",
                         "on": self.config[name] == "on",
                         "choices": [
-                            {"value": value, "label": text, "checked": value == self.config[name]}
+                            {
+                                "value": value,
+                                "label": text,
+                                "checked": value == self.config[name],
+                            }
                             for value, text in choices
                         ],
                     }
@@ -179,32 +217,56 @@ class TableDemoView(MVPTableView):
         return context
 
 
-class EmbeddedTablesView(MVPTemplateView):
-    """The same table component in a card, in a dialog and on its own."""
+#: The columns the multiple-tables page shows, so each table fits beside another.
+SHORT_COLUMNS = ("name", "sku", "category", "stock", "status")
 
-    template_name = "demo/embedded.html"
-    page_title = "Tables anywhere"
-    page_subtitle = "One table component in a card, a dialog and a plain box"
-    breadcrumbs = [{"text": "Tables anywhere"}]
+
+class MultipleTablesView(MVPTemplateView):
+    """Several tables on one page, each placed with the table component.
+
+    The view builds the tables and hands them to the template by name. It is
+    a plain template view: the components need no table view behind them.
+    """
+
+    template_name = "demo/multiple.html"
+    page_title = "Multiple tables"
+    page_lead = (
+        "A view builds as many tables as it likes and hands them to the template. "
+        "The table component then places each one in a card, a dialog or straight on the page."
+    )
+    breadcrumbs = [{"text": "Multiple tables"}]
+
+    def short_table(self, queryset, prefix, per_page=None):
+        """Build a product table with five columns, paged when ``per_page`` is given."""
+        exclude = [c for c in ProductTable.base_columns if c not in SHORT_COLUMNS]
+        table = ProductTable(queryset, prefix=prefix, exclude=exclude)
+        RequestConfig(
+            self.request, paginate={"per_page": per_page} if per_page else False
+        ).configure(table)
+        return table
 
     def get_context_data(self, **kwargs):
-        """Build three small tables over the demo's products."""
+        """Build the tables the page's examples place."""
         context = super().get_context_data(**kwargs)
         products = Product.objects.order_by("stock")
-        context["low_stock"] = ProductTable(
+        context["low_stock"] = self.short_table(
             products.filter(pk__in=list(products.values_list("pk", flat=True)[:8])),
-            request=self.request,
-            prefix="low-",
+            "low-",
         )
-        context["featured"] = ProductTable(
-            products.filter(is_featured=True), request=self.request, prefix="feat-"
+        context["recent"] = self.short_table(
+            Product.objects.order_by("-pk"), "new-", per_page=5
         )
-        context["recent"] = ProductTable(
-            products.filter(
-                pk__in=list(products.order_by("-pk").values_list("pk", flat=True)[:6])
-            ),
-            request=self.request,
-            prefix="new-",
+        context["featured"] = self.short_table(
+            products.filter(is_featured=True), "feat-"
+        )
+        context["catalogue"] = self.short_table(
+            Product.objects.order_by("name"), "all-"
+        )
+        context["kitchen"] = self.short_table(
+            products.filter(category__name="Kitchen"), "kit-"
+        )
+        context["garden"] = self.short_table(
+            products.filter(category__name="Garden"), "gar-"
         )
         return context
 

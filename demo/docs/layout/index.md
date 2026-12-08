@@ -74,7 +74,7 @@ The header row, the footer row and a pinned column need a solid background so th
 </c-modal>
 ```
 
-A card, a dialog and a table straight on the page are all on the **Tables anywhere** demo page.
+A card, a dialog and a table straight on the page are all on the **Multiple tables** demo page, each with its source.
 
 ```{toctree}
 :hidden:

@@ -1,0 +1,129 @@
+{% extends "page_view.html" %}
+{% comment %}
+  Several tables on one page, each placed with <c-mvp-tables.table>. Every
+  example is shown live with its Cotton source underneath. The examples are
+  wrapped in cotton:verbatim so their source reaches show_code uncompiled; they
+  render with this page's context, so they use the tables the view built.
+{% endcomment %}
+{% block page.content %}
+  <div class="flex flex-col gap-12 mt-6">
+    <section id="the-view" class="scroll-mt-24">
+      <h2 class="text-xl font-semibold mb-1">Handing tables to the page</h2>
+      <p class="text-base-content/70 mb-3">
+        Any view can build tables and put them in the template's context. Give each table its own
+        <code>prefix</code>, so sorting or paging one leaves the others alone. Every example below uses
+        one of these tables by name.
+      </p>
+      <div class="card border border-line bg-base-100 overflow-hidden">
+        <pre class="overflow-x-auto p-4 m-0 bg-base-300 text-sm"><code>from django_tables2 import RequestConfig
+from mvp.views import MVPTemplateView
+
+
+class StockOverview(MVPTemplateView):
+    template_name = "stock/overview.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        products = Product.objects.order_by("stock")
+        context["low_stock"] = ProductTable(products[:8], prefix="low-")
+        context["recent"] = ProductTable(Product.objects.order_by("-pk"), prefix="new-")
+        # Sorting and paging come from the request, under each table's prefix.
+        RequestConfig(self.request).configure(context["low_stock"])
+        RequestConfig(self.request, paginate={"per_page": 5}).configure(context["recent"])
+        return context</code></pre>
+      </div>
+    </section>
+
+    <c-demo.section title="On its own"
+                    description="The table component with nothing declared inside it: the heading row, the rows and the footer row, straight on the page. It draws no surface of its own.">
+      {% cotton:verbatim %}
+      <c-mvp-tables.table :table="low_stock" label="Low stock" />
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="In a card, with a title bar"
+                    description="Put the table in a card and the card becomes its surface. A title bar on a page that isn't a table view has nothing to fill itself from, so give it the title and the count.">
+      {% cotton:verbatim %}
+      <c-card>
+        <c-mvp-tables.table :table="low_stock" label="Low stock">
+          <c-mvp-tables.table.title-bar title="Low stock" result_count="{{ low_stock.rows|length }}" />
+        </c-mvp-tables.table>
+      </c-card>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="Your own badges and buttons"
+                    description="The title bar's default slot follows the title, its badges slot follows the count and its actions slot sits at the end of the bar.">
+      {% cotton:verbatim %}
+      <c-card>
+        <c-mvp-tables.table :table="low_stock" label="Low stock">
+          <c-mvp-tables.table.title-bar title="Low stock" icon="exclamation-triangle" result_count="{{ low_stock.rows|length }}">
+            <c-slot name="badges"><c-badge size="sm" variant="warning" soft>Reorder</c-badge></c-slot>
+            <c-slot name="actions">
+              <c-button size="sm" ghost text="Export" href="#" />
+              <c-button size="sm" variant="primary" text="Order stock" href="#" />
+            </c-slot>
+          </c-mvp-tables.table.title-bar>
+        </c-mvp-tables.table>
+      </c-card>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="Paged"
+                    description="A pager needs the table's page and the query parameter its prefix gives it. Paging this table leaves the others where they are.">
+      {% cotton:verbatim %}
+      <c-card>
+        <c-mvp-tables.table :table="recent" label="Newest products">
+          <c-mvp-tables.table.title-bar title="Newest products" result_count="{{ recent.rows|length }}" />
+          <c-mvp-tables.table.pager :page_obj="recent.page" param="new-page" />
+        </c-mvp-tables.table>
+      </c-card>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="A fixed height"
+                    description="Give the table a height and its rows scroll inside it, with the heading row and the footer row held in place.">
+      {% cotton:verbatim %}
+      <c-card>
+        <c-mvp-tables.table :table="catalogue" label="Every product" height="22rem">
+          <c-mvp-tables.table.title-bar title="Every product" result_count="{{ catalogue.rows|length }}" />
+        </c-mvp-tables.table>
+      </c-card>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="Side by side"
+                    description="Tables sit in whatever layout the page uses. Here two cards share a grid row, one per category, each with the same height.">
+      {% cotton:verbatim %}
+      <div class="grid gap-6 xl:grid-cols-2">
+        <c-card>
+          <c-mvp-tables.table :table="kitchen" label="Kitchen" height="18rem">
+            <c-mvp-tables.table.title-bar title="Kitchen" result_count="{{ kitchen.rows|length }}" />
+          </c-mvp-tables.table>
+        </c-card>
+        <c-card>
+          <c-mvp-tables.table :table="garden" label="Garden" height="18rem">
+            <c-mvp-tables.table.title-bar title="Garden" result_count="{{ garden.rows|length }}" />
+          </c-mvp-tables.table>
+        </c-card>
+      </div>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+
+    <c-demo.section title="In a dialog"
+                    description="Put the table in an empty dialog with no padding and the dialog becomes its surface. The title bar is the dialog's heading, so it carries the close button.">
+      {% cotton:verbatim %}
+      <c-button text="Show featured products" type="button" onclick="featured_dialog.showModal()" />
+      <c-modal id="featured_dialog" size="xl" content_class="p-0">
+        <c-mvp-tables.table :table="featured" label="Featured products">
+          <c-mvp-tables.table.title-bar title="Featured products" result_count="{{ featured.rows|length }}">
+            <c-slot name="actions">
+              <c-button size="sm" ghost text="Close" type="button" onclick="featured_dialog.close()" />
+            </c-slot>
+          </c-mvp-tables.table.title-bar>
+        </c-mvp-tables.table>
+      </c-modal>
+      {% endcotton:verbatim %}
+    </c-demo.section>
+  </div>
+{% endblock page.content %}

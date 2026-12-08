@@ -9,9 +9,9 @@ from demo.mounted import docs
 urlpatterns = [
     path("table/", views.TableDemoView.as_view(), name="djangotables2"),
     path(
-        "table/anywhere/",
-        views.EmbeddedTablesView.as_view(),
-        name="table-anywhere",
+        "table/multiple/",
+        views.MultipleTablesView.as_view(),
+        name="table-multiple",
     ),
     path("products/create/", views.ProductCreateView.as_view(), name="product-create"),
     path(

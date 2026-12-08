@@ -257,10 +257,13 @@
   --color-base-100: var(--mvp-table-surface);
 }
 
-/* A table given a height keeps it, even beside a taller neighbour. */
+/* A table given a height keeps it, even beside a taller neighbour. Its width
+   is stated: in a card's column the layout is a size container, with no width
+   of its own to shrink to, so a table left to size itself would vanish. */
 .mvp-table:has(> .mvpl[style*="height"]) {
   flex: none;
   align-self: start;
+  width: 100%;
 }
 
 .mvp-table > .mvpl {

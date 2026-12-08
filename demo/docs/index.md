@@ -11,8 +11,8 @@ Start with [](layout/index.md) to learn the parts of a table, then [](view.md) t
 
 The pages under **Demos** in the sidebar are the table layout and the table view at work:
 
-- **Table view**: one table view. Its **Configure** button, at the top right, opens a panel, in sections, that changes how the view is set up as you choose: the surface the table sits on, how it fits the screen's height, where the filters go, which parts are shown, the rows, the page size and the columns. The choices are for the demo only.
-- **Tables anywhere**: the table layout in a card, in a dialog and straight on a page.
+- **Single table view**: one table view. Its **Configure** button, at the top right, opens a panel, in sections, that changes how the view is set up as you choose: the surface the table sits on, how it fits the screen's height, where the filters go, which parts are shown, the rows, the page size and the columns. The choices are for the demo only.
+- **Multiple tables**: one view handing several tables to its template, and the table component placing each one: on its own, in a card, paged, at a fixed height, side by side and in a dialog. Each example shows its Cotton source.
 
 ```{toctree}
 :hidden:

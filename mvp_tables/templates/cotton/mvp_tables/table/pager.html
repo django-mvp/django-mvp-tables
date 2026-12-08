@@ -1,17 +1,18 @@
 {# @description A table's pager, under the body. Declared on its own it fills itself from the page's page_obj, and isn't drawn when the rows aren't paged. Leave it out and the table has no pager. #}
 {# @prop page_obj:text | description:"The page of rows. Defaults to the page's." #}
+{# @prop param:text | default:"page" | description:"The query parameter that carries the page number. A table built with a prefix pages with its own, such as new-page." #}
 {# @prop class:text | description:"Extra classes on the row." #}
 {# @slot <nav>…</nav> — Your own pager, in place of django-mvp's. #}
 {% comment %}Left without a default, page_obj and list_region_id come from the page around the component.{% endcomment %}
-<c-vars class="" page_obj list_region_id />
+<c-vars class="" param="page" page_obj list_region_id />
 {% if slot.strip or page_obj %}
   <footer class="mvpl-footer mvp-table-pager {{ class }}" {{ attrs }}>
     {% if slot.strip %}
       {{ slot }}
     {% elif list_region_id %}
-      <c-mvp.page.list.footer :page_obj="page_obj" hx-boost="true" hx-target="#{{ list_region_id }}" hx-select="#{{ list_region_id }}" hx-swap="outerHTML" />
+      <c-mvp.page.list.footer :page_obj="page_obj" :param="param" hx-boost="true" hx-target="#{{ list_region_id }}" hx-select="#{{ list_region_id }}" hx-swap="outerHTML" />
     {% else %}
-      <c-mvp.page.list.footer :page_obj="page_obj" />
+      <c-mvp.page.list.footer :page_obj="page_obj" :param="param" />
     {% endif %}
   </footer>
 {% endif %}

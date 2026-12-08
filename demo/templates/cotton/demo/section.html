@@ -1,0 +1,14 @@
+{% comment %}
+  One example on a demo page: a heading, a sentence on what it shows, then the
+  example live with its Cotton source and its HTML in tabs underneath. Wrap the
+  example in {% cotton:verbatim %} on the page, or django-cotton compiles it
+  before {% show_code %} can show its source. The example renders with the
+  page's context, so it can use the tables the view built.
+{% endcomment %}
+{% load mvp %}
+<c-vars title description />
+<section id="{{ title|slugify }}" class="scroll-mt-24">
+  <h2 class="text-xl font-semibold mb-1">{{ title }}</h2>
+  {% if description %}<p class="text-base-content/70 mb-3">{{ description }}</p>{% endif %}
+  {% show_code %}{{ slot }}{% endshow_code %}
+</section>

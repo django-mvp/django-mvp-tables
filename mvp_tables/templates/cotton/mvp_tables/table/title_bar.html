@@ -17,7 +17,7 @@
   <c-title :title="heading" :icon="icon">
     {{ slot }}
     {% if result_count is not None and result_count != "" %}
-      <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
+      <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count|add:0 %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
     {% endif %}
     {{ badges }}
   </c-title>
