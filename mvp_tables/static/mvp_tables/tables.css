@@ -371,23 +371,6 @@
   padding-top: 0;
 }
 
-.mvp-table-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  min-width: 0;
-}
-
-.mvp-table-heading > .mvp-table-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.75rem;
-}
-
 .mvp-table-actions {
   display: flex;
   align-items: center;

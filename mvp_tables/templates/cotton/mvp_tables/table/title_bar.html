@@ -12,21 +12,16 @@
 {% endcomment %}
 <c-vars title="" icon="" class="" badges="" actions="" result_count directory create_form create_modal_title />
 <header class="mvpl-header mvp-table-title-bar {{ class }}" {{ attrs }}>
-  <div class="mvp-table-heading">
-    {% with heading=title|default:page.title_args.title %}
-      {% if heading or icon or slot.strip %}
-        <h2 class="mvp-table-title">
-          {% if icon %}<c-icon name="{{ icon }}" />{% endif %}
-          {% if heading %}<span>{{ heading }}</span>{% endif %}
-          {{ slot }}
-        </h2>
-      {% endif %}
-    {% endwith %}
+  {# The heading is django-mvp's title, so it reads the same as a card's or a dialog's. #}
+  {% with heading=title|default:page.title_args.title %}
+  <c-title :title="heading" :icon="icon">
+    {{ slot }}
     {% if result_count is not None and result_count != "" %}
       <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
     {% endif %}
     {{ badges }}
-  </div>
+  </c-title>
+  {% endwith %}
   <div class="mvp-table-actions">
     {{ actions }}
     <c-mvp.page.list.actions.create compact
