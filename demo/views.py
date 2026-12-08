@@ -9,24 +9,46 @@ from mvp.views import MVPCreateView, MVPTemplateView, MVPUpdateView
 from demo.filters import ProductFilter
 from demo.forms import ProductForm
 from demo.models import Product
-from demo.tables import ColumnBehaviourTable, ProductTable
+from demo.tables import ProductTable
 from mvp_tables.views import MVPTableView
 
-#: What the demo's Configure form can change on the table view, in the order it
-#: draws them: ``(name, label, ((value, label), ...))``. The first value of each
-#: is the default. The demo reads them, and nothing in the package does.
-OPTIONS = (
-    ("surface", "Surface", (("card", "In a card"), ("page", "Filling the page"))),
-    ("fit", "Height", (("screen", "Fit the screen"), ("content", "As tall as its rows"))),
-    ("filters", "Filters", (("drawer", "In a drawer"), ("beside", "Beside the table"), ("off", "None"))),
-    ("title_bar", "Title bar", (("on", "Shown"), ("off", "Left out"))),
-    ("toolbar", "Toolbar", (("on", "Shown"), ("off", "Left out"))),
-    ("search", "Search", (("on", "Shown"), ("off", "Turned off"))),
-    ("buttons", "Extra toolbar buttons", (("off", "None"), ("on", "Columns and Export"))),
-    ("pager", "Pager", (("on", "Shown"), ("off", "Left out, every row on one page"))),
-    ("rows", "Rows", (("all", "60 products"), ("few", "5 products"), ("none", "No products"))),
-    ("columns", "Columns", (("products", "Products"), ("behaviour", "Column behaviour"))),
+#: What the demo's Configure dialog can change on the table view, as sections
+#: of ``(name, label, kind, ((value, label), ...))``. ``kind`` is ``"choice"``
+#: (one of a few, drawn as buttons) or ``"toggle"`` (on or off). The first
+#: value of each is its default. The demo reads them and nothing in the package
+#: does.
+SECTIONS = (
+    (
+        "Page",
+        (
+            ("surface", "Surface", "choice", (("card", "Card"), ("page", "Fills the page"))),
+            ("fit", "Height", "choice", (("screen", "Fits the screen"), ("content", "Grows with its rows"))),
+            ("filters", "Filters", "choice", (("drawer", "Drawer"), ("beside", "Beside the table"), ("off", "None"))),
+        ),
+    ),
+    (
+        "Parts",
+        (
+            ("title_bar", "Title bar", "toggle", (("on", "On"), ("off", "Off"))),
+            ("add", "Add button", "toggle", (("on", "On"), ("off", "Off"))),
+            ("toolbar", "Toolbar", "toggle", (("on", "On"), ("off", "Off"))),
+            ("search", "Search", "toggle", (("on", "On"), ("off", "Off"))),
+            ("buttons", "Extra toolbar buttons", "toggle", (("off", "Off"), ("on", "On"))),
+            ("pager", "Pager", "toggle", (("on", "On"), ("off", "Off"))),
+        ),
+    ),
+    (
+        "Data",
+        (
+            ("rows", "Rows", "choice", (("all", "60"), ("few", "5"), ("none", "None"))),
+            ("page_size", "Rows per page", "choice", (("25", "25"), ("10", "10"), ("50", "50"))),
+            ("columns", "Columns", "choice", (("all", "All"), ("few", "Five"))),
+        ),
+    ),
 )
+OPTIONS = tuple(option for _title, options in SECTIONS for option in options)
+#: The columns the "Five" choice keeps.
+FEW_COLUMNS = ("name", "sku", "category", "price", "status")
 SESSION_KEY = "table_demo_config"
 
 
@@ -42,10 +64,8 @@ class TableDemoView(MVPTableView):
     model = Product
     table_class = ProductTable
     template_name = "demo/table_demo.html"
-    show_create_action = True
     create_form_class = ProductForm
     page_title = "Products"
-    paginate_by = 25
     # A list page's filterset, sort included. The column headings sort the table,
     # so the view drops the sort.
     filterset_class = ProductFilter
@@ -53,7 +73,7 @@ class TableDemoView(MVPTableView):
 
     def get(self, request, *args, **kwargs):
         """Store a submitted configuration, then show the page without it."""
-        names = {name for name, _label, _choices in OPTIONS}
+        names = {option[0] for option in OPTIONS}
         if "reset" in request.GET:
             request.session.pop(SESSION_KEY, None)
             return redirect(request.path)
@@ -78,7 +98,7 @@ class TableDemoView(MVPTableView):
         stored = self.request.session.get(SESSION_KEY, {})
         return {
             name: stored[name] if stored.get(name) in dict(choices) else choices[0][0]
-            for name, _label, choices in OPTIONS
+            for name, _label, _kind, choices in OPTIONS
         }
 
     @property
@@ -91,13 +111,21 @@ class TableDemoView(MVPTableView):
         """Beside the table, or in a drawer."""
         return "beside" if self.config["filters"] == "beside" else "drawer"
 
-    def get_table_class(self):
-        """Return the table the columns choice names."""
-        return ColumnBehaviourTable if self.config["columns"] == "behaviour" else ProductTable
+    @property
+    def show_create_action(self):
+        """Whether the Add button is on."""
+        return self.config["add"] == "on"
+
+    def get_table_kwargs(self):
+        """Leave out every column the five-column choice does not keep."""
+        kwargs = super().get_table_kwargs()
+        if self.config["columns"] == "few":
+            kwargs["exclude"] = [c for c in ProductTable.base_columns if c not in FEW_COLUMNS]
+        return kwargs
 
     def get_paginate_by(self, queryset):
         """Return no page size when the pager is left out."""
-        return None if self.config["pager"] == "off" else self.paginate_by
+        return None if self.config["pager"] == "off" else int(self.config["page_size"])
 
     def get_queryset(self):
         """Return all, five or none of the products."""
@@ -117,16 +145,24 @@ class TableDemoView(MVPTableView):
         context["demo_base"] = (
             "table_view_fill.html" if self.config["surface"] == "page" else "table_view.html"
         )
-        context["demo_options"] = [
+        context["demo_sections"] = [
             {
-                "name": name,
-                "label": label,
-                "choices": [
-                    {"value": value, "label": text, "selected": value == self.config[name]}
-                    for value, text in choices
+                "title": title,
+                "options": [
+                    {
+                        "name": name,
+                        "label": label,
+                        "toggle": kind == "toggle",
+                        "on": self.config[name] == "on",
+                        "choices": [
+                            {"value": value, "label": text, "checked": value == self.config[name]}
+                            for value, text in choices
+                        ],
+                    }
+                    for name, label, kind, choices in options
                 ],
             }
-            for name, label, choices in OPTIONS
+            for title, options in SECTIONS
         ]
         return context
 

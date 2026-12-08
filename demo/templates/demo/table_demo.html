@@ -7,44 +7,61 @@
 {% endcomment %}
 {% block app.navbar.end %}
   {{ block.super }}
-  {# A details element stays open while a select inside it is open, and is outside the swapped content, so it stays open as the page changes. #}
-  <details class="dropdown dropdown-end" id="demo-configure">
-    <summary class="btn btn-sm btn-primary">Configure</summary>
+  <button type="button" class="btn btn-sm btn-primary" onclick="demo_configure.show()">Configure</button>
+  {# Sent to the end of <body>, outside the header, and outside the content the form swaps, so it stays open as the page changes. #}
+  <c-portal to="body">
+    <style>
+      /* Not modal: the page stays in view and in use while the panel is open. */
+      #demo_configure { background: transparent; pointer-events: none; }
+      #demo_configure .modal-box { pointer-events: auto; width: min(26rem, 100vw); }
+      .demo-section + .demo-section { border-top: 1px solid var(--color-base-300); margin-top: 1.25rem; padding-top: 1.25rem; }
+      .demo-section h3 { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in oklab, var(--color-base-content) 60%, transparent); margin-bottom: 0.75rem; }
+      .demo-option { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 0.875rem; }
+      .demo-option-toggle { flex-direction: row; align-items: center; justify-content: space-between; }
+      .demo-option-label { font-size: 0.8125rem; font-weight: 500; }
+      .demo-option .join { display: flex; }
+      .demo-option .join .btn { flex: 1 1 0; }
+    </style>
     <form method="get"
           hx-get="{% url 'djangotables2' %}"
           hx-trigger="change"
           hx-target="main"
-          hx-headers='{"X-Table-Demo": "1"}'
           hx-swap="innerHTML"
-          class="dropdown-content card bg-base-100 border border-base-300 shadow-lg z-50 w-80 p-4 mt-2 flex flex-col gap-3">
-      <p class="text-sm text-base-content/70">Change how this table view is configured. For this demo only.</p>
-      {% for option in demo_options %}
-        <label class="flex flex-col gap-1">
-          <span class="text-xs font-semibold">{{ option.label }}</span>
-          <select name="{{ option.name }}" class="select select-sm w-full">
-            {% for choice in option.choices %}
-              <option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
-            {% endfor %}
-          </select>
-        </label>
-      {% endfor %}
-      <a href="?reset=1" class="btn btn-sm btn-ghost self-start">Reset</a>
+          hx-headers='{"X-Table-Demo": "1"}'>
+      <c-modal id="demo_configure" placement="end" closable>
+        <c-modal.header title="Configure this table view" />
+        <c-modal.body>
+          <p class="text-sm text-base-content/70 mb-4">Each change updates the table at once. These choices are for the demo only.</p>
+          {% for section in demo_sections %}
+            <section class="demo-section">
+              <h3>{{ section.title }}</h3>
+              {% for option in section.options %}
+                {% if option.toggle %}
+                  <label class="demo-option demo-option-toggle">
+                    <span class="demo-option-label">{{ option.label }}</span>
+                    <input type="hidden" name="{{ option.name }}" value="off">
+                    <input type="checkbox" name="{{ option.name }}" value="on" class="toggle toggle-primary toggle-sm"{% if option.on %} checked{% endif %}>
+                  </label>
+                {% else %}
+                  <div class="demo-option" role="radiogroup" aria-label="{{ option.label }}">
+                    <span class="demo-option-label">{{ option.label }}</span>
+                    <div class="join">
+                      {% for choice in option.choices %}
+                        <input type="radio" name="{{ option.name }}" value="{{ choice.value }}" class="join-item btn btn-sm" aria-label="{{ choice.label }}"{% if choice.checked %} checked{% endif %}>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </section>
+          {% endfor %}
+        </c-modal.body>
+        <c-modal.footer>
+          <a href="?reset=1" class="btn btn-sm btn-ghost">Reset to defaults</a>
+        </c-modal.footer>
+      </c-modal>
     </form>
-  </details>
-  <script>
-    // Close the form on a click outside it or on Escape, the way a menu does.
-    (function () {
-      var menu = document.getElementById("demo-configure");
-      if (!menu || menu.dataset.wired) return;
-      menu.dataset.wired = "1";
-      document.addEventListener("click", function (event) {
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
-      });
-      document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") menu.open = false;
-      });
-    })();
-  </script>
+  </c-portal>
 {% endblock app.navbar.end %}
 {% block page.title_bar %}
   {% if demo_config.title_bar == "on" %}<c-mvp-tables.table.title-bar />{% endif %}

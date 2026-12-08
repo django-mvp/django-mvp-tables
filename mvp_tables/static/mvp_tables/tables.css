@@ -246,6 +246,9 @@
 :is(.card, .modal-box):has(> .mvp-table) {
   display: flex;
   flex-direction: column;
+  /* The header row and the pager draw their own backgrounds, which would
+     square off the card's rounded corners. Clip them to the card's shape. */
+  overflow: clip;
 }
 
 /* Inside the layout the region's own base-100 (its ground and the pinned
