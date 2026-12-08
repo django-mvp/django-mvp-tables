@@ -35,6 +35,7 @@ SECTIONS = (
             ("search", "Search", "toggle", (("on", "On"), ("off", "Off"))),
             ("buttons", "Extra toolbar buttons", "toggle", (("off", "Off"), ("on", "On"))),
             ("pager", "Pager", "toggle", (("on", "On"), ("off", "Off"))),
+            ("totals", "Totals row", "toggle", (("on", "On"), ("off", "Off"))),
         ),
     ),
     (
@@ -122,6 +123,17 @@ class TableDemoView(MVPTableView):
         if self.config["columns"] == "few":
             kwargs["exclude"] = [c for c in ProductTable.base_columns if c not in FEW_COLUMNS]
         return kwargs
+
+    def get_table(self, **kwargs):
+        """Build the table, leaving out its footer row when the totals row is off.
+
+        django-tables2 draws the footer row when a column declares one and the
+        table's ``show_footer`` is true, so turning that off for this request's
+        table hides the row without touching the table class.
+        """
+        table = super().get_table(**kwargs)
+        table.show_footer = self.config["totals"] == "on"
+        return table
 
     def get_paginate_by(self, queryset):
         """Return no page size when the pager is left out."""
