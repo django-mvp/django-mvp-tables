@@ -433,10 +433,18 @@
 
 /* The pager, under the body. */
 .mvp-table > .mvpl > .mvpl-grid > .mvp-table-pager {
-  padding: 0.5rem 1rem;
+  padding: 0.875rem 1rem;
   border-top: 1px solid var(--mvp-table-line);
   background: none;
   box-shadow: none;
+}
+
+/* The range ("Showing 1–25 of 60") reads as a sentence with air between its
+   numbers and words; the page buttons keep a gap from the edge of the row. */
+.mvp-table-pager .mvp-list-footer p {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
 }
 
 /* The filter panel: its heading, the fields, and Apply and Clear at its foot. */
