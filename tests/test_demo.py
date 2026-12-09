@@ -149,7 +149,7 @@ class TestMultipleTablesPage:
 
     def test_the_sidebar_links_it(self, multiple_page: str) -> None:
         sidebar = multiple_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
+        sidebar = sidebar.split("</nav>", 1)[0]
         assert f'href="{reverse("table-multiple")}"' in sidebar
 
     def test_no_id_repeats(self, multiple_page: str) -> None:
