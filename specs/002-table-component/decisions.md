@@ -1,0 +1,93 @@
+# FS-002 decisions
+
+Each entry is a point the issue and the prototype left open, the reading chosen, and why it holds.
+They were settled while the specification was written, with no questions put to the maintainer,
+and can be overturned at review.
+
+## D1 — The feature is the component and its four parts, nothing on the table page
+
+**Open:** the prototype rebuilt the table view's page on the component in the same branch.
+**Chosen:** this feature delivers `<c-mvp-tables.table>`, its title bar, toolbar, filter panel and
+pager, the stylesheet sections that lay them out ("The table layout" to "The filter panel" in
+`tables.css`), their tests and their documentation. The table page, its blocks, `table_fit`,
+`table_view_fill.html`, the old toolbar's removal and the demo's guide and pages are
+[#19](https://github.com/django-mvp/django-mvp-tables/issues/19), which starts after this merges.
+**Why:** #19 is a change to a way that already exists, built on this one. Splitting them lets this
+one merge without breaking the table page.
+
+## D2 — A placed table filters through the page's filterset, and gets no form of its own
+
+**Open:** the prototype wired filters only for the table page. It left open whether a table placed
+in a card or a dialog gets its own filter form.
+**Chosen:** no form of its own. The toolbar and the filter panel read the filterset the page's view
+publishes (`filter`, `toolbar_fields`, `panel_fields`), exactly as the prototype does. On a page
+with no filterset, such as a template view's, the toolbar draws only the actions a developer adds,
+and the filter panel draws only fields given in its slot. One table per page filters.
+**Why:** a table with a filterset of its own needs the view to build, bind and publish one
+filterset per table, under each table's prefix. That is new view behaviour and a page neither the
+prototype nor `main` has. The option that needs none is the page's own filterset, which is what a
+table view already publishes. A placed table's own filterset is named under the spec's boundary.
+
+## D3 — Tab order follows reading order, not the order written
+
+**Open:** in the prototype the declared parts come before the rows in the page's source, so the
+pager precedes the rows for the Tab key, and the order the parts are written in changes the Tab
+order.
+**Chosen:** focus moves title bar, toolbar, scrolling region and rows, then pager, whatever order
+the parts are written in (FR-023). The filter panel, when beside the rows, comes after the toolbar.
+**Why:** WCAG 2.2 success criterion 2.4.3 (Focus Order) asks that focus order preserve meaning.
+A pager reached before the rows it pages is out of order, and a component whose parts are placed
+by the grid should not make a developer write them in a special order to stay accessible. How the
+pager comes to follow the rows in the source is the plan's (`planning-notes.md`).
+
+## D4 — `<c-mvp-tables.toolbar>` stays until #19
+
+**Open:** the prototype replaces `cotton/mvp_tables/toolbar.html` with the new toolbar part.
+**Chosen:** it stays, untouched, and the table page keeps drawing it. The new toolbar part lives at
+`cotton/mvp_tables/table/toolbar.html` (`<c-mvp-tables.table.toolbar>`), a different tag, so both
+exist side by side until #19 removes the old one.
+**Why:** `main`'s `table_view.html` draws the old toolbar. Removing it here would break the table
+page before #19 rebuilds it, and that is a public break #19 is already set to make in one place,
+with its changelog entry.
+
+## D5 — The new stylesheet sections must not change the table page
+
+**Open:** the prototype's stylesheet sections share class names with the old toolbar and the table
+page (`mvp-table-toolbar`, `mvp-table-toolbar-end`, `mvp-table-pager`), and some of its rules are
+not scoped to the component.
+**Chosen:** the table page on `main` must look and behave as it does now (FR-025). Ported rules that
+would reach it are scoped to the component when they are ported.
+**Why:** D4 keeps the old toolbar on the page, so anything the ported sections change there is a
+regression #19 did not ask for.
+
+## D6 — A part renders on any page, with or without django-mvp's page context
+
+**Open:** the prototype's title bar falls back to the page's title, read from django-mvp's `page`
+context. On a page with none, it raises an error even when given a `title` (checked, `research.md`).
+**Chosen:** every part renders without an error on a page that publishes none of what it reads
+(FR-007).
+**Why:** "place a table on any page" is the feature. A page served by a plain Django view is a page.
+
+## D7 — The pager draws nothing for a single page
+
+**Open:** django-mvp's pager draws nothing when there is one page. The prototype's pager still draws
+the row that holds it, an empty bar.
+**Chosen:** no row at all (US-1 scenario 11), matching `CONTEXT.md`'s definition of the pager.
+**Why:** an empty bar with a border under a short table is a stray line.
+
+## D8 — No goal is cited
+
+**Open:** the spec header is meant to cite the goals it serves, and `GOALS.md` has no goals written
+yet (three empty rows).
+**Chosen:** the spec cites none and says so. No goal is invented for it.
+**Why:** a goal written to fill a header would steer nothing. Writing the package's goals is its
+own piece of work.
+
+## D9 — The demo does not change in this feature
+
+**Open:** the prototype shows the component on `/table/multiple/` and the guide's Table layout
+pages, both of which #19 brings over.
+**Chosen:** the component is proven by its tests and documented in the package's documentation. No
+demo page is added here.
+**Why:** those pages are #19's. A demo page of this feature's own would be a page neither the
+prototype nor the plan for `main` has, and #19 would then replace it.
