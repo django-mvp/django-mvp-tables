@@ -1,5 +1,5 @@
 {# @description A table's toolbar. Declared on its own it fills itself from the page: the search, the toolbar filters and the filters applied, the Filters button, and the filter panel it opens, all from the page's filter. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
-{# @prop filter:text | description:"The filterset. Defaults to the page's filter; false turns the filters, the Filters button and the filter panel off." #}
+{# @prop filter:text | description:"The page's filterset is always the one used. false turns the filters, the Filters button and the filter panel off." #}
 {# @prop search:boolean | description:"On by default; false turns the search off." #}
 {# @prop class:text | description:"Extra classes on the row." #}
 {# @slot:actions <c-button size="sm" text="Columns" /> — Buttons at the end of the row, before Filters. #}

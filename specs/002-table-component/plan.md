@@ -50,8 +50,7 @@ specs/002-table-component/
 ├── plan.md
 ├── research.md
 ├── tasks.md
-├── decisions.md
-└── planning-notes.md
+└── decisions.md
 ```
 
 ### Source Code (repository root)
@@ -158,7 +157,8 @@ The prototype's sections "The table layout" to "The filter panel" are copied int
 that would also match `main`'s table page or the old toolbar (`.mvp-table-toolbar`,
 `.mvp-table-toolbar-end`, `.mvp-table-pager`, `.mvp-table-actions`, `.mvp-table-filter-form`,
 `.mvp-table-region` when a rule changes it) are scoped under `.mvp-table >` or `.mvp-table`.
-`--mvp-table-surface` is the host's one variable (FR-003). The prototype's rule that hides the
+`--mvp-table-surface` is the host's one variable (FR-003). The header row background
+variable (`--mvp-table-head-bg`) is set under `.mvp-table` and read by the region's rules. The prototype's rule that hides the
 title bar's toggle when a toolbar exists is dropped (one toggle is drawn).
 
 ### Demo page

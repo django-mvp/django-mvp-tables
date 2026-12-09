@@ -551,7 +551,7 @@ nothing to show it draws nothing.
 
 | Attribute or slot | Use |
 | --- | --- |
-| `filter` | The filterset. The page's when not given. `false` removes the toolbar filters, the filters applied, the Filters toggle and the filter panel |
+| `filter` | `false` removes the toolbar filters, the filters applied, the Filters toggle and the filter panel |
 | `search` | `false` removes the search |
 | `class` | Extra classes on the toolbar |
 | `actions` slot | Buttons at the end of the row, before the Filters toggle. They stay outside the toolbar's form, so they never take part in a swap |
@@ -582,7 +582,7 @@ without a toolbar form submits through a form of its own.
 | `breakpoint` | `md`, `lg`, `xl` or `2xl`. Defaults to `lg` |
 | `title` | The panel's heading |
 | `class` | Extra classes on the panel |
-| default slot | Your own fields, in place of the filterset's |
+| default slot | Your own fields, in place of the filterset's. Next to a toolbar with search or filters, give each field `form="filterForm"` so Apply submits it with the toolbar's form |
 | `footer` slot | Your own foot, in place of Apply and Clear |
 
 #### The pager
@@ -612,12 +612,13 @@ address.
 #### On a list page
 
 On a django-mvp list or table page, put the component inside the list region and
-empty the two blocks that draw the page's own toolbar and filter panel, so they
-are not drawn twice:
+empty the three blocks that draw the page's own toolbar, filter panel and pager, so
+they are not drawn twice:
 
 ```django
 {% block page.toolbar %}{% endblock page.toolbar %}
 {% block page.side %}{% endblock page.side %}
+{% block page.footer %}{% endblock page.footer %}
 ```
 
 On a page that publishes `list_region_id`, the toolbar's form, the filters

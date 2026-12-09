@@ -4,7 +4,7 @@
 {# @prop label:text | description:"Accessible name of the scrolling body. Give each table on a page its own." #}
 {# @prop id:text | description:"Id of the layout. Generated when not given." #}
 {# @prop class:text | description:"Extra classes on the root." #}
-{# @slot <c-mvp-tables.table.title-bar title="Products" /><c-mvp-tables.table.pager>…</c-mvp-tables.table.pager> — The parts. Any order draws the same table, but the Tab key follows the order written. #}
+{# @slot <c-mvp-tables.table.title-bar title="Products" /><c-mvp-tables.table.pager>…</c-mvp-tables.table.pager> — The parts. Any order draws the same table, with the same Tab order. #}
 {% load static mvp_layout mvp_tables %}
 <c-portal to="head">
   <link rel="stylesheet" href="{% static 'mvp_tables/tables.css' %}" />

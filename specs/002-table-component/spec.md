@@ -313,7 +313,7 @@ dependencies (`research.md`, "Assumptions checked").
 
 ## Clarifications
 
-### Session 2026-12-09
+### 2026-12-09
 
 - Q: Does a table placed with the component get its own filter form, separate from the page's? →
   A: No. The toolbar and filter panel filter the page's own filterset, the one a list or table

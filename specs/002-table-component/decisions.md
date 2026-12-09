@@ -40,7 +40,7 @@ the parts are written in (FR-023). The filter panel, when beside the rows, comes
 **Why:** WCAG 2.2 success criterion 2.4.3 (Focus Order) asks that focus order preserve meaning.
 A pager reached before the rows it pages is out of order, and a component whose parts are placed
 by the grid should not make a developer write them in a special order to stay accessible. How the
-pager comes to follow the rows in the source is the plan's (`planning-notes.md`).
+pager comes to follow the rows in the source is the plan's (the marker contract).
 **ADR:** none — the arrangement rule is documented on the component's page, which is where a reader looks.
 
 ## D4 — `<c-mvp-tables.toolbar>` stays until #19

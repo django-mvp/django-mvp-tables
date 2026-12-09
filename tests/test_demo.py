@@ -104,7 +104,7 @@ class TestMultipleTablesPage:
     def test_every_table_is_drawn(self, multiple_page: str) -> None:
         # Each example is drawn live and its source is shown escaped, so only a
         # live table is an element. Several examples place the same table.
-        assert multiple_page.count("<table") >= 6
+        assert multiple_page.count("<table") == 8
 
     def test_the_sidebar_links_it(self, multiple_page: str) -> None:
         sidebar = multiple_page.split('aria-label="Main navigation"', 1)[1]
