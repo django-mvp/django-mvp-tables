@@ -580,6 +580,23 @@ class TestFilterPanel:
 
         assert drawer["data-mvpl-behavior"] != beside["data-mvpl-behavior"]
 
+    def panel_behavior(self, render, attrs, **context):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            f"<c-mvp-tables.table.filter-panel {attrs} />",
+            **context,
+        )
+        panel = BeautifulSoup(html, "html.parser").select_one(".mvp-table-filter-panel")
+        return panel["data-mvpl-behavior"]
+
+    def test_an_unset_mode_follows_the_pages_filter_mode(self, render):
+        beside = self.panel_behavior(render, "as='beside'")
+        drawer = self.panel_behavior(render, "as='drawer'")
+
+        assert self.panel_behavior(render, "", table_filters_as="beside") == beside
+        assert self.panel_behavior(render, "") == drawer
+
     def test_the_breakpoint_is_passed_on(self, render):
         panel = self.panel_attrs(render, "as='beside' breakpoint='xl'")
 
