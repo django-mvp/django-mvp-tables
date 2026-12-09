@@ -108,3 +108,30 @@ keeps the fields). `table_parts` returns `head` and `tail`, which the component 
 of the rows.
 **Why:** each rule needs to find its target without reading the markup a part draws, and the
 panel's fields have to survive when only its form goes.
+
+## D11 — The test urlconf gains one route for the placed-table page
+
+**Open:** the page that filters, which the specification's search and panel scenarios need, exists
+nowhere in the demo, and the demo pages are left alone.
+**Chosen:** `tests/urls.py` keeps the demo's routes and adds `tests/placed-table/`, served by a
+test-only view and template. The existing test urlconf's contents are unchanged.
+**Why:** the scenarios need a page that filters and a Tab-order check needs an action in the title
+bar. Neither belongs on a demo page.
+**ADR:** none — local to the test suite.
+
+## D12 — The low-stock example uses the `bell` icon
+
+**Open:** the prototype's low-stock example draws `exclamation-triangle`, which this repository's
+icon set does not have, so the page answered 500.
+**Chosen:** the example draws `bell`.
+**Why:** the page has to render on this repository's icons, and the choice of icon is not part of
+the layout the specification fixes.
+**ADR:** none — a single icon on one demo page.
+
+## D13 — The multiple-tables page builds six tables and draws eight
+
+**Open:** three examples on the page reuse the low-stock table.
+**Chosen:** the view hands six distinct tables to the template, and the test asserts those six.
+**Why:** the prototype draws the same table in several arrangements, and each table needs its own
+prefix.
+**ADR:** none — local to the demo page.
