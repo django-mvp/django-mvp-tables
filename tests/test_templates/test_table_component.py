@@ -388,10 +388,18 @@ class TestToolbar:
 
         assert "mvp-table-toolbar" not in html
 
-    def test_a_filterset_with_no_toolbar_fields_draws_no_toolbar(self, render):
-        html = self.render_toolbar(render, toolbar_fields=[])
+    def test_a_filterset_with_only_panel_fields_still_draws_toggle_and_applied(
+        self, render
+    ):
+        html = render(
+            table_with("<c-mvp-tables.table.toolbar />"),
+            table=plain_table(),
+            **filtering_context(toolbar_fields=[]),
+        )
 
-        assert "mvp-table-toolbar" not in html
+        assert toggle_count(html) == 1
+        assert "/products/?r=1" in html
+        assert 'name="q"' not in html
 
     def test_the_form_keeps_the_column_sort(self, render):
         html = self.render_toolbar(render)

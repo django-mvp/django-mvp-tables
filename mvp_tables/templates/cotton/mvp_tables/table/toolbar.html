@@ -13,7 +13,7 @@
 {% if filter and filter != "false" %}{% firstof "on" as filters_on %}{% endif %}
 {% if search != "false" and search != False %}{% firstof "on" as search_on %}{% endif %}
 {% if toolbar_fields and filters_on or toolbar_fields and search_on %}{% firstof "on" as has_form %}{% endif %}
-{% if actions or has_form %}
+{% if actions or has_form or filters_on and panel_fields or filters_on and refinements %}
   <!--mvp-table:toolbar-->
   <div class="mvp-table-toolbar {{ class }}" {{ attrs }}>
     <div class="mvp-table-toolbar-row">
