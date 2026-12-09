@@ -4,16 +4,17 @@
 {# @prop class:text | description:"Extra classes on the row." #}
 {# @slot <nav>…</nav> — Your own pager, in place of django-mvp's. #}
 {% comment %}Left without a default, page_obj and list_region_id come from the page around the component.{% endcomment %}
+{% load mvp_tables %}
 <c-vars class="" param="page" page_obj list_region_id />
 {% if slot.strip or page_obj.paginator.num_pages > 1 %}
   <!--mvp-table:pager-->
   <footer class="mvpl-footer mvp-table-pager {{ class }}" {{ attrs }}>
     {% if slot.strip %}
       {{ slot }}
-    {% elif list_region_id %}
-      <c-mvp.page.list.footer :page_obj="page_obj" :param="param" hx-boost="true" hx-target="#{{ list_region_id }}" hx-select="#{{ list_region_id }}" hx-swap="outerHTML" />
     {% else %}
-      <c-mvp.page.list.footer :page_obj="page_obj" :param="param" />
+      <div class="contents" {% region_swap list_region_id %}>
+        <c-mvp.page.list.footer :page_obj="page_obj" :param="param" />
+      </div>
     {% endif %}
   </footer>
   <!--/mvp-table-->
