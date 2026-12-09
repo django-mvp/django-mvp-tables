@@ -496,10 +496,10 @@ it gives it its surface:
 The cells that stick while the rows scroll need an opaque ground, which is the
 one stylesheet variable the component reads. `--mvp-table-surface` is the page's
 colour by default, and the card colour inside a card or a dialog. A host that
-puts the table on another surface sets the variable on that surface:
+puts the table on another surface sets the variable on the table inside it:
 
 ```css
-.my-panel {
+.my-panel .mvp-table {
   --mvp-table-surface: var(--color-base-300);
 }
 ```

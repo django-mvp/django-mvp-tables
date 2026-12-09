@@ -6,10 +6,11 @@
 {% load i18n mvp_tables %}
 {% comment %}
   Left without a default, filter, toolbar_fields, table, table_sort,
-  refinements, clear_refinements_url, list_region_id and panel_applied_count
+  refinements, clear_refinements_url, list_region_id, panel_applied_count and
+  panel_fields
   come from the page around the component. filter="false" arrives as text.
 {% endcomment %}
-<c-vars class="" actions="" search="" filter toolbar_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count />
+<c-vars class="" actions="" search="" filter toolbar_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count panel_fields />
 {% if filter and filter != "false" %}{% firstof "on" as filters_on %}{% endif %}
 {% if search != "false" and search != False %}{% firstof "on" as search_on %}{% endif %}
 {% if toolbar_fields and filters_on or toolbar_fields and search_on %}{% firstof "on" as has_form %}{% endif %}

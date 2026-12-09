@@ -260,7 +260,7 @@
    need an opaque ground so the rows slide under them. --mvp-table-surface is
    that ground: the page's colour by default, base-100 inside a card or a
    dialog. A host that puts the table on another surface sets the variable on
-   it. The heading and footer rows sit a step down from the surface. */
+   the .mvp-table inside it. The heading and footer rows sit a step down from the surface. */
 .mvp-table {
   --mvp-table-surface: var(--root-bg, var(--color-base-200));
   --mvp-table-line: var(--color-line, color-mix(in oklab, var(--color-base-300) 85%, var(--color-base-content)));
