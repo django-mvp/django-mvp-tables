@@ -86,7 +86,7 @@
 
 .mvp-table-region thead tr,
 .mvp-table-region tfoot tr {
-  background-color: var(--color-base-100);
+  background-color: var(--mvp-table-head-bg, var(--color-base-100));
 }
 
 /* A stuck cell has a line and a shadow on each axis, and a pinned column's
