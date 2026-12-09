@@ -622,7 +622,6 @@ class TestFalseyColumnHeading:
 
 
 class TestTableCreateDialog:
-
     @pytest.mark.django_db
     def test_the_create_dialog_is_drawn_once_on_an_empty_table(self, rf):
 
@@ -635,8 +634,6 @@ class TestTableCreateDialog:
 
 
 class TestTableFilterPanelRefresh:
-
-
     @pytest.mark.django_db
     def test_clear_all_in_the_empty_table_refreshes_the_panel(self, rf):
         soup = _beautiful_soup()(
@@ -785,5 +782,3 @@ class TestTablePageUpdatesInPlace:
 
         thead = _beautiful_soup()(html, "html.parser").find("thead")
         assert thead.get("hx-boost") is None
-
-

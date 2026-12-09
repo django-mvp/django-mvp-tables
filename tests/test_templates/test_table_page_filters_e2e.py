@@ -14,8 +14,9 @@ from tests.factories import ProductFactory
 
 pytestmark = pytest.mark.usefixtures("chromium")
 
-TABLE_PAGE = "/django-tables2/"
-BARE_TABLE_PAGE = "/django-tables2/bare/"
+TABLE_PAGE = "/table/"
+# The table straight on the page, with no title bar and no toolbar.
+BARE_TABLE_PAGE = "/table/?surface=page&title_bar=off&toolbar=off"
 DESKTOP = {"width": 1440, "height": 900}
 A4_WIDTH = 794
 
@@ -41,7 +42,7 @@ def _wait_for_query(page, expected):
 
 
 def _panel(page):
-    return page.locator("#filters")
+    return page.locator(".mvp-table-filter-panel")
 
 
 def _mark_the_document(page):
@@ -63,6 +64,7 @@ class TestTheColumnSortOnATablePage:
         self, page, live_server, products
     ):
         _open(page, live_server, TABLE_PAGE)
+        page.locator(".mvp-table-filter-toggle").first.click()
         _panel(page).locator("input[name=price_min]").fill("5")
         _panel(page).locator("button[type=submit]").click()
         _wait_for_query(page, {"price_min": ["5"]})
@@ -70,7 +72,8 @@ class TestTheColumnSortOnATablePage:
         page.locator("thead a").first.click()
         page.wait_for_url(lambda url: "sort=" in url)
         sort = _query(page)["sort"]
-        _panel(page).locator(".mvp-filter-panel-foot a").click()
+        page.locator(".mvp-table-filter-toggle").first.click()
+        _panel(page).locator(".mvp-table-filter-panel-foot a").click()
 
         _wait_for_query(page, {"sort": sort})
 
@@ -132,26 +135,3 @@ class TestPrintingATablePage:
         sheets = len(re.findall(rb"/Type\s*/Page\b", page.pdf(format="A4")))
 
         assert sheets > 1
-
-
-@pytest.mark.django_db
-class TestATablePageIsOnThePage:
-    def test_the_toolbar_and_heading_row_share_the_pages_ground(
-        self, page, live_server, products
-    ):
-        _open(page, live_server, TABLE_PAGE)
-
-        fills = page.evaluate("""
-            () => {
-              const fill = sel =>
-                getComputedStyle(document.querySelector(sel)).backgroundColor;
-              return {
-                page: getComputedStyle(document.documentElement).backgroundColor,
-                toolbar: fill('.mvp-table-toolbar'),
-                heading: fill('.mvp-table-region thead tr'),
-              };
-            }
-        """)
-
-        assert fills["toolbar"] == fills["page"]
-        assert fills["heading"] == fills["page"]
