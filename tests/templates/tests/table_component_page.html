@@ -1,0 +1,16 @@
+{% extends "table_view.html" %}
+{% comment %}
+  A page that filters with the table component placed in its list region. The
+  page's own toolbar and side area are emptied, so the component's bare title
+  bar, toolbar and pager are the only ones, each filling itself from the page.
+{% endcomment %}
+{% block page.side %}{% endblock page.side %}
+{% block page.toolbar %}{% endblock page.toolbar %}
+{% block page.content %}
+  <c-mvp-tables.table :table="table" label="Products">
+    <c-mvp-tables.table.pager />
+    <c-mvp-tables.table.toolbar />
+    <c-mvp-tables.table.title-bar />
+  </c-mvp-tables.table>
+{% endblock page.content %}
+{% block page.footer %}{% endblock page.footer %}

@@ -10,6 +10,7 @@ import re
 
 import django_tables2 as tables
 import pytest
+from bs4 import BeautifulSoup
 from django import forms
 from django.core.paginator import Paginator
 from django.test import RequestFactory
@@ -614,3 +615,54 @@ class TestPager:
         html = self.render_pager(render, page_obj=page_of(6))
 
         assert "hx-select" not in html
+
+
+class TestPlacedOnAFilteringPage:
+    """The component inside a table view's list region, with real page context."""
+
+    @pytest.fixture
+    def page_html(self, client, django_user_model):
+        from django.urls import reverse
+
+        from tests.factories import ProductFactory
+
+        ProductFactory.create_batch(12)
+        client.force_login(
+            django_user_model.objects.create_user(
+                username="placed@example.com", password="password"
+            )
+        )
+        return client.get(reverse("placed-table")).content.decode()
+
+    @pytest.mark.django_db
+    def test_the_title_bar_shows_the_pages_title_and_count(self, page_html):
+        title_bar = re.search(
+            r'<header class="[^"]*mvp-table-title-bar.*?</header>', page_html, re.S
+        )
+
+        assert title_bar is not None
+        assert re.search(r"mvp-table-count[^>]*>\s*12\s*<", title_bar.group(0))
+        assert "<h1" in title_bar.group(0) or "<h2" in title_bar.group(0)
+
+    @pytest.mark.django_db
+    def test_the_toolbar_shows_the_pages_search(self, page_html):
+        toolbar = BeautifulSoup(page_html, "html.parser").select_one(
+            ".mvp-table-toolbar"
+        )
+
+        assert toolbar is not None
+        assert toolbar.select_one("input[name=q]") is not None
+
+    @pytest.mark.django_db
+    def test_the_pager_pages_the_rows(self, page_html):
+        assert "mvp-table-pager" in page_html
+        assert "page=2" in page_html
+
+    @pytest.mark.django_db
+    def test_each_part_is_drawn_once(self, page_html):
+        for part_class in (
+            "mvp-table-title-bar",
+            "mvp-table-toolbar ",
+            "mvp-table-pager",
+        ):
+            assert len(re.findall(rf'class="[^"]*{part_class}', page_html)) == 1
