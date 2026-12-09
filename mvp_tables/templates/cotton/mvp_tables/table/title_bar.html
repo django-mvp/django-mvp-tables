@@ -1,0 +1,42 @@
+{# @description A table's title bar. Declared on its own it fills itself from the page: the page's title, the row count as a badge and the Add action when the view has one. Leave it out and the table has no title bar. #}
+{# @prop title:text | description:"The title. Defaults to the page's title." #}
+{# @prop icon:text | description:"Leading icon name for the title." #}
+{# @prop class:text | description:"Extra classes on the bar." #}
+{# @slot Heading markup — Drawn inside the heading, after the icon and the title. #}
+{# @slot:badges <span class="badge badge-sm">Draft</span> — More badges, after the row count. #}
+{# @slot:actions <c-button size="sm" text="Export" /> — More buttons, before Add. #}
+{% load i18n %}
+{% comment %}
+  Left without a default, result_count, directory, create_form,
+  create_modal_title and panel_applied_count come from the page around the
+  component. A page with no page context gives an empty heading.
+{% endcomment %}
+<c-vars title="" icon="" class="" badges="" actions="" result_count directory create_form create_modal_title panel_applied_count />
+<!--mvp-table:title-bar-->
+<header class="mvpl-header mvp-table-title-bar {{ class }}" {{ attrs }}>
+  {% firstof title page.title_args.title as heading %}
+  <c-title :title="heading" :icon="icon">
+    {{ slot }}
+    {% if result_count is not None and result_count != "" %}
+      <span class="mvp-table-count badge badge-sm badge-soft badge-neutral" title="{% blocktrans count counter=result_count|add:0 %}{{ counter }} row{% plural %}{{ counter }} rows{% endblocktrans %}">{{ result_count }}</span>
+    {% endif %}
+    {{ badges }}
+  </c-title>
+  <div class="mvp-table-actions">
+    {{ actions }}
+    <c-mvp.page.list.actions.create compact
+                                    size="sm"
+                                    :directory="directory"
+                                    :create_form="create_form"
+                                    :create_modal_title="create_modal_title" />
+    {# Drawn when the table has a filter panel and the toolbar draws no toggle of its own. #}
+    <!--mvp-table:toggle-title-bar-->
+    <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
+      <c-icon name="filter" aria-hidden="true" />
+      <span class="max-sm:sr-only">{% trans "Filters" %}</span>
+      {% if panel_applied_count > 0 %}<span class="badge badge-primary badge-sm">{{ panel_applied_count }}</span>{% endif %}
+    </c-layout.toggle>
+    <!--/mvp-table-->
+  </div>
+</header>
+<!--/mvp-table-->

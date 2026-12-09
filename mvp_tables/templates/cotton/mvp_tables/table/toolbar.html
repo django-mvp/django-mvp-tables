@@ -1,0 +1,71 @@
+{# @description A table's toolbar. Declared on its own it fills itself from the page: the search, the toolbar filters and the filters applied, the Filters button, and the filter panel it opens, all from the page's filter. With nothing to show it isn't drawn. Leave it out and the table has no toolbar. #}
+{# @prop filter:text | description:"The page's filterset is always the one used. false turns the filters, the Filters button and the filter panel off." #}
+{# @prop search:boolean | description:"On by default; false turns the search off." #}
+{# @prop class:text | description:"Extra classes on the row." #}
+{# @slot:actions <c-button size="sm" text="Columns" /> — Buttons at the end of the row, before Filters. #}
+{% load i18n mvp_tables %}
+{% comment %}
+  Left without a default, filter, toolbar_fields, table, table_sort,
+  refinements, clear_refinements_url, list_region_id, panel_applied_count and
+  panel_fields
+  come from the page around the component. filter="false" arrives as text.
+{% endcomment %}
+<c-vars class="" actions="" search="" filter toolbar_fields table table_sort refinements clear_refinements_url list_region_id panel_applied_count panel_fields />
+{% if filter and filter != "false" %}{% firstof "on" as filters_on %}{% endif %}
+{% if search != "false" and search != False %}{% firstof "on" as search_on %}{% endif %}
+{% if toolbar_fields and filters_on or toolbar_fields and search_on %}{% firstof "on" as has_form %}{% endif %}
+{% if actions or has_form or filters_on and panel_fields or filters_on and refinements %}
+  <!--mvp-table:toolbar-->
+  <div class="mvp-table-toolbar {{ class }}" {{ attrs }}>
+    <div class="mvp-table-toolbar-row">
+      {% if has_form %}
+        <!--mvp-table:toolbar-form-->
+        <form id="filterForm"
+              method="get"
+              action="."
+              class="mvp-table-filter-form"
+              {% region_swap list_region_id %}>
+          {# Enter in a text field submits only through a submit button, and some forms have none. #}
+          <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
+          {# The column headings write the order; the form keeps it when it submits. #}
+          {% if table_sort %}
+            <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
+          {% endif %}
+          {% for field in toolbar_fields %}
+            {% if field.kind == "search" %}
+              {% if search_on %}<c-mvp.page.list.filters.field :field="field" />{% endif %}
+            {% elif filters_on %}
+              <c-mvp.page.list.filters.field :field="field" />
+            {% endif %}
+          {% endfor %}
+        </form>
+        <!--/mvp-table-->
+      {% endif %}
+      <div class="mvp-table-toolbar-end">
+        {{ actions }}
+        {% if filters_on %}
+          <!--mvp-table:toggle-toolbar-->
+          <c-layout.toggle side="right" label="{% trans "Filters" %}" class="btn btn-sm mvp-table-filter-toggle">
+            <c-icon name="filter" aria-hidden="true" />
+            <span class="max-sm:sr-only">{% trans "Filters" %}</span>
+            {% if panel_applied_count > 0 %}<span class="badge badge-primary badge-sm">{{ panel_applied_count }}</span>{% endif %}
+          </c-layout.toggle>
+          <!--/mvp-table-->
+        {% endif %}
+      </div>
+    </div>
+    {% if filters_on and refinements %}
+      <div class="contents" {% region_swap list_region_id %}>
+        <c-mvp.page.list.refinements :refinements="refinements"
+                                     :clear_refinements_url="clear_refinements_url"
+                                     only />
+      </div>
+    {% endif %}
+  </div>
+  <!--/mvp-table-->
+{% endif %}
+{% comment %}
+  The filter panel is the layout's right sidebar, so it is drawn beside the
+  toolbar rather than inside it, and the grid places it next to the body.
+{% endcomment %}
+{% if filters_on %}<c-mvp-tables.table.filter-panel added />{% endif %}
