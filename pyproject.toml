@@ -65,10 +65,14 @@ include = ["/mvp_tables", "/README.md", "/LICENSE"]
 # way runs one version of each tool. Ships ruff, mypy, deptry, pre-commit,
 # pytest, pytest-django, pytest-xdist, factory-boy, coverage and django-stubs.
 dev = [
+    # The demo serves its documentation through django-mvp-sphinx, written in
+    # MyST Markdown and built with `manage.py build_docs`.
+    "django-mvp-sphinx>=0.13.0,<0.14",
     "mvp-shared[dev,test]",
     # Some guarantees can only be measured in a real browser: a resolved height,
     # a computed colour, an element that moves when the window does. Rendered
     # markup cannot answer any of them.
+    "myst-parser>=4",
     "pytest-playwright>=0.5",
 ]
 
