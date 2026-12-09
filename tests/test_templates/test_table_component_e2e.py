@@ -104,6 +104,8 @@ class TestPlacedTables:
                 regionScrolled: region.scrollLeft > 0,
                 pageOverflows:
                   document.documentElement.scrollWidth > window.innerWidth,
+                tableOverflows: [...document.querySelectorAll('.mvp-table')]
+                  .some(el => el.getBoundingClientRect().right > window.innerWidth),
               };
             }
         """)
@@ -111,6 +113,7 @@ class TestPlacedTables:
         assert measured["regionOverflows"]
         assert measured["regionScrolled"]
         assert not measured["pageOverflows"]
+        assert not measured["tableOverflows"]
 
     def test_the_demo_page_gains_no_sideways_scroll_on_a_phone(
         self, page, live_server, catalogue
@@ -119,6 +122,10 @@ class TestPlacedTables:
 
         assert page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
+        )
+        assert page.evaluate(
+            "[...document.querySelectorAll('.mvp-table')]"
+            ".every(el => el.getBoundingClientRect().right <= window.innerWidth)"
         )
 
     def test_paging_one_table_leaves_the_others_where_they_were(

@@ -161,8 +161,8 @@ class TestTableComponent:
                 re.findall(r"TITLE-BAR|TOOLBAR|FILTER-PANEL|PAGER|Anvil", html)
             )
 
-        assert drawn[0] == drawn[1] == drawn[2]
-        assert len(drawn[0]) == 5
+        expected = ["TITLE-BAR", "TOOLBAR", "Anvil", "FILTER-PANEL", "PAGER"]
+        assert drawn[0] == drawn[1] == drawn[2] == expected
 
     def test_the_markers_do_not_reach_the_page(self, render):
         slot = marked("title-bar", "TITLEBAR")
@@ -195,7 +195,7 @@ class TestTitleBar:
         )
 
         assert "Gadgets" in html
-        assert "7342" in html
+        assert re.search(r"mvp-table-count[^>]*>\s*7342\s*<", html)
 
     def test_a_bare_title_bar_reads_the_pages_title_and_count(self, render):
         html = self.render_bar(
@@ -205,7 +205,7 @@ class TestTitleBar:
         )
 
         assert "Page heading" in html
-        assert "7342" in html
+        assert re.search(r"mvp-table-count[^>]*>\s*7342\s*<", html)
 
     def test_a_given_title_wins_over_the_pages(self, render):
         html = self.render_bar(
@@ -278,9 +278,13 @@ class TestTitleBar:
 
     def test_the_markers_do_not_reach_the_page(self, render):
         html = self.render_bar(
-            render, "<c-mvp-tables.table.title-bar title='Gadgets' />"
+            render,
+            "<c-mvp-tables.table.title-bar title='Gadgets' />"
+            "<c-mvp-tables.table.filter-panel />",
+            **filtering_context(),
         )
 
+        assert "mvp-table-filter-toggle" in html
         assert "<!--mvp-table" not in html
 
 
@@ -398,18 +402,23 @@ class TestToolbar:
         html = self.render_toolbar(
             render,
             "<c-mvp-tables.table.toolbar>"
-            "<c-slot name='actions'>BUTTONS</c-slot>"
+            "<c-slot name='actions'><i id='own'></i></c-slot>"
             "</c-mvp-tables.table.toolbar>",
             list_region_id="products-list",
         )
 
-        before = html[: html.index("BUTTONS")]
-        assert before.rfind("hx-boost") < before.rfind("</form>")
+        buttons = BeautifulSoup(html, "html.parser").select_one("#own")
+        assert buttons is not None
+        assert buttons.find_parent(attrs={"hx-boost": True}) is None
 
     def test_the_toolbar_form_and_applied_filters_swap_the_region(self, render):
         html = self.render_toolbar(render, list_region_id="products-list")
 
-        assert html.count('hx-select="#products-list"') >= 2
+        soup = BeautifulSoup(html, "html.parser")
+        form = soup.select_one(".mvp-table-toolbar form")
+        applied = soup.select_one(".mvp-table-toolbar a[href='/products/?r=1']")
+        assert form["hx-select"] == "#products-list"
+        assert applied.find_parent(attrs={"hx-select": "#products-list"})
 
     def test_no_region_attributes_without_a_region(self, render):
         html = self.render_toolbar(render)
@@ -431,6 +440,7 @@ class TestFilterPanel:
         assert toggle_count(html) == 1
         assert ">5<" in html
         assert html.index("mvp-table-filter-toggle") < html.index('name="brand"')
+        assert html.index("mvp-table-filter-toggle") < html.index("Anvil")
 
     def test_a_panel_alone_submits_through_its_own_form(self, render):
         html = self.render_panel(
@@ -505,8 +515,14 @@ class TestFilterPanel:
         applied = self.render_panel(render, parts)
         none_applied = self.render_panel(render, parts, clear_panel_url="")
 
-        assert "/products/?cleared=1" in applied
-        assert "/products/?cleared=1" not in none_applied
+        def foot_links(html):
+            soup = BeautifulSoup(html, "html.parser")
+            return soup.select(".mvp-table-filter-panel-foot a")
+
+        assert [a["href"] for a in foot_links(applied)] == ["/products/?cleared=1"]
+        assert foot_links(none_applied) == []
+        soup = BeautifulSoup(none_applied, "html.parser")
+        assert len(soup.select(".mvp-table-filter-panel-foot :is(a, button)")) == 1
 
     def test_a_panel_with_no_fields_is_not_drawn(self, render):
         html = self.render_panel(
@@ -537,22 +553,29 @@ class TestFilterPanel:
         inside = self.render_panel(render, parts, list_region_id="products-list")
         outside = self.render_panel(render, parts)
 
-        assert 'hx-select="#products-list"' in inside
+        soup = BeautifulSoup(inside, "html.parser")
+        clear = soup.select_one(".mvp-table-filter-panel-foot a")
+        assert clear.find_parent(attrs={"hx-select": "#products-list"})
         assert "hx-boost" not in outside
 
-    def test_beside_and_drawer_differ_and_the_breakpoint_is_passed_on(self, render):
-        def panel(attrs):
-            return self.render_panel(
-                render,
-                "<c-mvp-tables.table.title-bar />"
-                f"<c-mvp-tables.table.filter-panel {attrs} />",
-            )
+    def panel_attrs(self, render, attrs):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            f"<c-mvp-tables.table.filter-panel {attrs} />",
+        )
+        return BeautifulSoup(html, "html.parser").select_one(".mvp-table-filter-panel")
 
-        drawer = panel("as='drawer'")
-        beside = panel("as='beside' breakpoint='xl'")
+    def test_beside_and_drawer_differ(self, render):
+        drawer = self.panel_attrs(render, "as='drawer'")
+        beside = self.panel_attrs(render, "as='beside'")
 
-        assert drawer != beside
-        assert "xl" in beside
+        assert drawer["data-mvpl-behavior"] != beside["data-mvpl-behavior"]
+
+    def test_the_breakpoint_is_passed_on(self, render):
+        panel = self.panel_attrs(render, "as='beside' breakpoint='xl'")
+
+        assert panel["data-mvpl-breakpoint"] == "xl"
 
 
 def page_of(count, per_page=2, number=1):

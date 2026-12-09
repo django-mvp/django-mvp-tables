@@ -198,7 +198,12 @@ class TestTableParts:
         assert "PAGER" in tail and "TITLE" not in tail
 
     def test_the_markers_are_not_left_in_the_output(self):
-        written = safe_parts(marked("title-bar", "TITLE"), marked("pager", "PAGER"))
+        written = safe_parts(
+            marked("title-bar", marked("toggle-title-bar", "TOGGLE")),
+            marked("toolbar", marked("toolbar-form", "FORM")),
+            marked("filter-panel", marked("panel-form-open", "<form>")),
+            marked("pager", "PAGER"),
+        )
 
         assert "mvp-table" not in draw(written)
 
