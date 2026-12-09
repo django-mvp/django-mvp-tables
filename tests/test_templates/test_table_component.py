@@ -10,6 +10,7 @@ import re
 
 import django_tables2 as tables
 import pytest
+from django import forms
 from django.test import RequestFactory
 
 from tests.test_templatetags.test_mvp_tables import marked
@@ -262,3 +263,274 @@ class TestTitleBar:
         )
 
         assert "<!--mvp-table" not in html
+
+
+class PanelForm(forms.Form):
+    brand = forms.CharField(required=False)
+    colour = forms.CharField(required=False)
+
+
+def filtering_context(**overrides):
+    """What a django-mvp list view with a filterset publishes."""
+
+    form = PanelForm()
+    context = {
+        "filter": object(),
+        "toolbar_fields": [
+            {"kind": "search", "name": "q", "label": "Search", "value": ""},
+            {"kind": "text", "name": "maker", "label": "Maker", "value": ""},
+        ],
+        "table_sort": "-name",
+        "panel_fields": [form["brand"], form["colour"]],
+        "panel_applied_count": 5,
+        "clear_panel_url": "/products/?cleared=1",
+        "refinements": [
+            {"label": "Maker", "value": "Acme", "remove_url": "/products/?r=1"}
+        ],
+        "clear_refinements_url": "/products/?cleared=all",
+    }
+    context.update(overrides)
+    return context
+
+
+def toggle_count(html):
+    return html.count("mvp-table-filter-toggle")
+
+
+class TestToolbar:
+    def render_toolbar(self, render, toolbar="<c-mvp-tables.table.toolbar />", **kw):
+        context = filtering_context(**kw)
+        return render(
+            table_with("<c-mvp-tables.table.title-bar />" + toolbar),
+            table=plain_table(),
+            **context,
+        )
+
+    def test_the_search_and_toolbar_filters_are_drawn_from_the_page(self, render):
+        html = self.render_toolbar(render)
+
+        assert 'name="q"' in html
+        assert 'name="maker"' in html
+
+    def test_the_filters_applied_are_drawn(self, render):
+        html = self.render_toolbar(render)
+
+        assert "/products/?r=1" in html
+
+    def test_the_panel_is_added_without_being_declared(self, render):
+        html = self.render_toolbar(render)
+
+        assert 'name="brand"' in html
+
+    def test_one_toggle_shows_the_applied_count(self, render):
+        html = self.render_toolbar(render)
+
+        assert toggle_count(html) == 1
+        assert ">5<" in html
+
+    def test_search_false_removes_the_search_only(self, render):
+        html = self.render_toolbar(
+            render, "<c-mvp-tables.table.toolbar search='false' />"
+        )
+
+        assert 'name="q"' not in html
+        assert 'name="maker"' in html
+
+    def test_filter_false_removes_filters_toggle_and_panel(self, render):
+        html = self.render_toolbar(
+            render, "<c-mvp-tables.table.toolbar filter='false' />"
+        )
+
+        assert 'name="maker"' not in html
+        assert 'name="brand"' not in html
+        assert "/products/?r=1" not in html
+        assert toggle_count(html) == 0
+
+    def test_actions_are_drawn_before_the_toggle_and_the_toggle_stays(self, render):
+        html = self.render_toolbar(
+            render,
+            "<c-mvp-tables.table.toolbar>"
+            "<c-slot name='actions'>BUTTONS</c-slot>"
+            "</c-mvp-tables.table.toolbar>",
+        )
+
+        assert toggle_count(html) == 1
+        assert html.index("BUTTONS") < html.index("mvp-table-filter-toggle")
+
+    def test_nothing_to_show_draws_no_toolbar(self, render):
+        html = render(
+            table_with("<c-mvp-tables.table.toolbar />"),
+            table=plain_table(),
+        )
+
+        assert "mvp-table-toolbar" not in html
+
+    def test_a_filterset_with_no_toolbar_fields_draws_no_toolbar(self, render):
+        html = self.render_toolbar(render, toolbar_fields=[])
+
+        assert "mvp-table-toolbar" not in html
+
+    def test_the_form_keeps_the_column_sort(self, render):
+        html = self.render_toolbar(render)
+
+        assert 'name="sort" value="-name"' in html
+
+    def test_actions_are_never_inside_a_boosted_element(self, render):
+        html = self.render_toolbar(
+            render,
+            "<c-mvp-tables.table.toolbar>"
+            "<c-slot name='actions'>BUTTONS</c-slot>"
+            "</c-mvp-tables.table.toolbar>",
+            list_region_id="products-list",
+        )
+
+        before = html[: html.index("BUTTONS")]
+        assert before.rfind("hx-boost") < before.rfind("</form>")
+
+    def test_the_toolbar_form_and_applied_filters_swap_the_region(self, render):
+        html = self.render_toolbar(render, list_region_id="products-list")
+
+        assert html.count('hx-select="#products-list"') >= 2
+
+    def test_no_region_attributes_without_a_region(self, render):
+        html = self.render_toolbar(render)
+
+        assert "hx-boost" not in html
+
+
+class TestFilterPanel:
+    def render_panel(self, render, parts, **kw):
+        return render(table_with(parts), table=plain_table(), **filtering_context(**kw))
+
+    def test_a_panel_declared_alone_puts_the_one_toggle_in_the_title_bar(self, render):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar title='Gadgets' />"
+            "<c-mvp-tables.table.filter-panel />",
+        )
+
+        assert toggle_count(html) == 1
+        assert ">5<" in html
+        assert html.index("mvp-table-filter-toggle") < html.index('name="brand"')
+
+    def test_a_panel_alone_submits_through_its_own_form(self, render):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar /><c-mvp-tables.table.filter-panel />",
+        )
+
+        assert html.count('id="filterForm"') == 1
+        assert 'name="sort" value="-name"' in html
+        opened = html.index('id="filterForm"')
+        assert opened < html.index('name="brand"') < html.index("</form>", opened)
+
+    def test_a_panel_declared_next_to_a_toolbar_draws_one_panel_and_one_form(
+        self, render
+    ):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            "<c-mvp-tables.table.toolbar />"
+            "<c-mvp-tables.table.filter-panel />",
+        )
+
+        assert html.count('name="brand"') == 1
+        assert html.count('id="filterForm"') == 1
+        assert toggle_count(html) == 1
+
+    def test_the_panel_after_a_toolbar_without_filters_is_the_declared_one(
+        self, render
+    ):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            "<c-mvp-tables.table.toolbar filter='false' />"
+            "<c-mvp-tables.table.filter-panel />",
+        )
+
+        assert html.count('name="brand"') == 1
+        assert toggle_count(html) == 1
+
+    def test_no_toggle_is_drawn_without_a_filter_panel(self, render):
+        html = self.render_panel(render, "<c-mvp-tables.table.title-bar />")
+
+        assert toggle_count(html) == 0
+
+    def test_the_default_slot_replaces_the_filtersets_fields(self, render):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            "<c-mvp-tables.table.filter-panel>"
+            '<input name="own">'
+            "</c-mvp-tables.table.filter-panel>",
+        )
+
+        assert 'name="own"' in html
+        assert 'name="brand"' not in html
+
+    def test_the_footer_slot_replaces_apply_and_clear(self, render):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar />"
+            "<c-mvp-tables.table.filter-panel>"
+            "<c-slot name='footer'>OWNFOOT</c-slot>"
+            "</c-mvp-tables.table.filter-panel>",
+        )
+
+        assert "OWNFOOT" in html
+        assert "/products/?cleared=1" not in html
+
+    def test_clear_is_drawn_only_when_a_panel_filter_is_applied(self, render):
+        parts = "<c-mvp-tables.table.title-bar /><c-mvp-tables.table.filter-panel />"
+
+        applied = self.render_panel(render, parts)
+        none_applied = self.render_panel(render, parts, clear_panel_url="")
+
+        assert "/products/?cleared=1" in applied
+        assert "/products/?cleared=1" not in none_applied
+
+    def test_a_panel_with_no_fields_is_not_drawn(self, render):
+        html = self.render_panel(
+            render,
+            "<c-mvp-tables.table.title-bar /><c-mvp-tables.table.filter-panel />",
+            panel_fields=[],
+        )
+
+        assert "mvp-table-filter-panel" not in html
+        assert toggle_count(html) == 0
+
+    def test_a_page_with_no_filterset_draws_no_panel(self, render):
+        html = render(
+            table_with(
+                "<c-mvp-tables.table.title-bar />"
+                "<c-mvp-tables.table.toolbar />"
+                "<c-mvp-tables.table.filter-panel />"
+            ),
+            table=plain_table(),
+        )
+
+        assert "mvp-table-filter-panel" not in html
+        assert toggle_count(html) == 0
+
+    def test_clear_swaps_the_region_only_with_one(self, render):
+        parts = "<c-mvp-tables.table.title-bar /><c-mvp-tables.table.filter-panel />"
+
+        inside = self.render_panel(render, parts, list_region_id="products-list")
+        outside = self.render_panel(render, parts)
+
+        assert 'hx-select="#products-list"' in inside
+        assert "hx-boost" not in outside
+
+    def test_beside_and_drawer_differ_and_the_breakpoint_is_passed_on(self, render):
+        def panel(attrs):
+            return self.render_panel(
+                render,
+                "<c-mvp-tables.table.title-bar />"
+                f"<c-mvp-tables.table.filter-panel {attrs} />",
+            )
+
+        drawer = panel("as='drawer'")
+        beside = panel("as='beside' breakpoint='xl'")
+
+        assert drawer != beside
+        assert "xl" in beside
