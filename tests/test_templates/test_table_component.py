@@ -152,3 +152,113 @@ class TestTableComponent:
         )
 
         assert "<!--mvp-table" not in html
+
+
+class Directory:
+    """The create address a django-mvp list view publishes."""
+
+    create_url = "/products/new/"
+
+
+def table_with(parts):
+    return f"<c-mvp-tables.table :table='table'>{parts}</c-mvp-tables.table>"
+
+
+class TestTitleBar:
+    def render_bar(self, render, tag="<c-mvp-tables.table.title-bar />", **context):
+        return render(table_with(tag), table=plain_table(), **context)
+
+    def test_a_given_title_and_count_are_drawn(self, render):
+        html = self.render_bar(
+            render,
+            "<c-mvp-tables.table.title-bar title='Gadgets' result_count='7342' />",
+        )
+
+        assert "Gadgets" in html
+        assert "7342" in html
+
+    def test_a_bare_title_bar_reads_the_pages_title_and_count(self, render):
+        html = self.render_bar(
+            render,
+            page={"title_args": {"title": "Page heading"}},
+            result_count=7342,
+        )
+
+        assert "Page heading" in html
+        assert "7342" in html
+
+    def test_a_given_title_wins_over_the_pages(self, render):
+        html = self.render_bar(
+            render,
+            "<c-mvp-tables.table.title-bar title='Gadgets' />",
+            page={"title_args": {"title": "Page heading"}},
+        )
+
+        assert "Gadgets" in html
+        assert "Page heading" not in html
+
+    def test_no_count_is_drawn_when_there_is_none(self, render):
+        html = self.render_bar(
+            render, "<c-mvp-tables.table.title-bar title='Gadgets' />"
+        )
+
+        assert "mvp-table-count" not in html
+
+    def test_the_create_action_is_drawn_when_the_view_offers_one(self, render):
+        html = self.render_bar(render, directory=Directory())
+
+        assert 'href="/products/new/"' in html
+
+    def test_no_create_action_is_drawn_when_the_view_offers_none(self, render):
+        html = self.render_bar(render)
+
+        assert "/products/new/" not in html
+
+    def test_slots_are_drawn_where_they_belong(self, render):
+        html = self.render_bar(
+            render,
+            "<c-mvp-tables.table.title-bar title='Gadgets' result_count='7342'>"
+            "AFTERTITLE"
+            "<c-slot name='badges'>BADGES</c-slot>"
+            "<c-slot name='actions'>BUTTONS</c-slot>"
+            "</c-mvp-tables.table.title-bar>",
+            directory=Directory(),
+        )
+
+        order = ["Gadgets", "AFTERTITLE", "7342", "BADGES", "BUTTONS", "/products/new/"]
+        positions = [html.index(text) for text in order]
+        assert positions == sorted(positions)
+
+    def test_a_developers_buttons_do_not_replace_the_create_action(self, render):
+        html = self.render_bar(
+            render,
+            "<c-mvp-tables.table.title-bar>"
+            "<c-slot name='actions'>BUTTONS</c-slot>"
+            "</c-mvp-tables.table.title-bar>",
+            directory=Directory(),
+        )
+
+        assert "BUTTONS" in html
+        assert "/products/new/" in html
+
+    def test_a_page_with_no_page_context_renders(self, render):
+        html = self.render_bar(
+            render,
+            "<c-mvp-tables.table.title-bar />",
+        )
+
+        assert "Anvil" in html
+
+    def test_a_title_bar_is_not_drawn_inside_the_rows_region(self, render):
+        html = self.render_bar(
+            render, "<c-mvp-tables.table.title-bar title='Gadgets' />"
+        )
+
+        assert html.index("Gadgets") < html.index("Anvil")
+
+    def test_the_markers_do_not_reach_the_page(self, render):
+        html = self.render_bar(
+            render, "<c-mvp-tables.table.title-bar title='Gadgets' />"
+        )
+
+        assert "<!--mvp-table" not in html
