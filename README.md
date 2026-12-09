@@ -19,8 +19,8 @@ and the styling of its columns.
 ## Scope & philosophy
 
 This package puts a django-tables2 table on a django-mvp page. It supplies the
-table view, the page around the table (toolbar, filter panel, a scrolling
-region with a sticky heading row, and the pager), the template that draws the
+table view, the page around the table (title bar, toolbar, filter panel, a
+scrolling region with a sticky heading row, and the pager), the template that draws the
 table in django-mvp's markup, and the classes that set how each column wraps
 and aligns.
 
@@ -111,57 +111,65 @@ this package takes three edits:
    | Before | After |
    | --- | --- |
    | `<c-mvp.addons.django-table>` | `<c-mvp-tables.django-table>` |
-   | `<c-mvp.page.table.toolbar>` | `<c-mvp-tables.toolbar>` |
+   | `<c-mvp.page.table.toolbar>` | `<c-mvp-tables.table.toolbar>`, declared inside a `<c-mvp-tables.table>` |
    | `{% load mvp %}` for `table_cell_attrs`, `column_alignment_class` or `row_header_columns` | `{% load mvp_tables %}` |
 
-Everything else keeps its name: `table_view.html` and its blocks, the
+Everything else keeps its name: `table_view.html`, the
 `django_tables2/bootstrap5-mvp.html` template pack, the `mvp-col-*` classes and
 the `MVP_CONFIG["table"]["wrap"]` setting.
 
 ## The table page
 
-The page fills the screen. Three bands stay put and one region scrolls between
-them:
+The page draws one [table component](#the-table-component) in a card. The page's
+title is the start of the card's title bar, with the number of rows in a badge
+beside it, and the page draws no title section above the card. Inside the card:
 
-1. **The toolbar.** A bar with the title and a count of the records, and a row
-   under it laid out as a list page's toolbar: the filter form with the
-   filterset fields the view names in `toolbar_filters`, then, at the end of
-   the row, the Filters button that opens the filter panel with the rest and
-   the add button. The search and filters that are applied are listed under the
-   filter form. The filter panel itself sits beside the table, at the start and
-   level with the table, and scrolls on its own. The bar holds the title in the
-   compact layout, the table page's default. In any other
-   [title layout](https://github.com/django-mvp/django-mvp/blob/main/docs/layout.md#page-title)
-   the title is drawn above the bar, and the bar keeps the count and the
-   controls.
-2. **The table.** The rows scroll in a region of their own. The heading row
+1. **The title bar.** The title, the row count, and the add button at the end.
+2. **The toolbar.** The filter form with the filterset fields the view names in
+   `toolbar_filters`, the search and filters that are applied, and the Filters
+   button that opens the filter panel with the rest.
+3. **The table.** The rows scroll in a region of their own. The heading row
    stays at the top of it and the footer row, where the table declares one, at
-   the bottom, so one scrollbar runs beside all three.
-3. **The pager**, only when there is more than one page: the range shown and
+   the bottom.
+4. **The pager**, only when there is more than one page: the range shown and
    numbered pages on a wide screen, and Previous, a page picker and Next on a
    phone.
 
-### The toolbar opens and closes
+### Fitting the screen
 
-A button at the end of the bar closes the panel, which hands its height to the
-rows, and opens it again. The choice is remembered in the browser, so a reader
-who works with the toolbar closed keeps it closed. While a search or filter is
-applied, the bar says how many, open or closed, so a closed toolbar never hides
-that the table is a subset.
+`table_fit` on the view decides how the card meets the height of the screen:
 
-The button closes the filter form and the applied filters only. The Filters
-button, the add button and the rest of `page.actions` move up into the bar,
-before the button, so they are there with the panel closed and the button
-stays where it was. A view with no filterset has no panel and no button to
-open one, and its controls sit in the bar.
+| `table_fit` | The page |
+| --- | --- |
+| `"screen"` (the default) | The card takes the height under the app header, so the page never scrolls and only the rows do, with the heading row and the pager in sight. The app footer is left out |
+| `"content"` | The card is as tall as its rows, so the page scrolls and the table never does |
+
+```python
+class ProductTableView(MVPTableView):
+    model = Product
+    table_class = ProductTable
+    table_fit = "content"
+```
+
+### The filter panel
+
+`table_filters_as` on the view sets where the filter panel sits: `"drawer"` (the
+default) keeps it in a drawer over the table, opened from the Filters button, and
+`"beside"` puts it in a column next to the rows on a wide screen.
+
+### A table straight on the page
+
+Set `template_name = "table_view_fill.html"` on the view to draw the same table
+with no card. It meets the edges of the app shell, takes all the height under
+the app header and only its rows scroll. Use it for a table that is the
+application rather than a section of a page. It ignores `table_fit`.
 
 ### Surfaces and edges
 
-The whole page is one surface. The toolbar, the heading row, the rows, the
-footer row and the pager are all drawn in the page's own background, whatever
-surface the applied theme puts the page on, so the page looks the same in
-every theme. A `<c-mvp-tables.django-table>` you place yourself, inside a card
-for example, takes `base-100` as its ground instead.
+The card gives the table its surface, `base-100`. On a page with no card the
+table sits on the page's own background. Whatever surface the applied theme puts
+the page on, the table reads its colours from the theme, so it looks right in
+every theme.
 
 The parts are told apart by hairlines, in the weight daisyUI gives the line
 between two rows. The heading row also takes a small shadow while rows are
@@ -175,7 +183,7 @@ Four classes are there for a stylesheet of your own to select on:
 | Class | On | When |
 | --- | --- | --- |
 | `mvp-table-page` | the page | always, on a table page |
-| `mvp-table-pager` | the pager's bar | always |
+| `mvp-table-pager` | the pager's row | always |
 | `mvp-table-over-top` | the scroll region | while the rows are scrolled down from the top |
 | `mvp-table-over-side` | the scroll region | while the table is scrolled sideways |
 
@@ -187,43 +195,34 @@ footer row: the view's `empty_state_heading` and message for a table with no
 records, or the nothing-matches message with a link that clears the search
 and filters.
 
-### Putting your own controls in the toolbar
+### Changing the parts
 
-Each part of the toolbar is a block in `table_view.html`:
+Each part of the page is a block in `table_view.html`. Empty a block to leave its
+part out, or fill it to replace the part:
 
 | Block | Holds |
 | --- | --- |
-| `page.header` | Empty. Anything here is drawn above the toolbar |
-| `page.toolbar` | The whole toolbar |
-| `page.title` | The title area: the eyebrow, heading, lead and info icon. In the compact layout, the default, it is the start of the bar. In any other layout it is drawn above the bar |
-| `page.eyebrow`, `page.heading`, `page.lead`, `page.info` | One argument of the title each, inside `page.title` |
-| `page.summary` | The count, in the bar beside the title |
-| `page.controls` | The end of the toolbar row: the Filters button, then `page.actions`. Shown with the panel closed |
-| `page.actions` | The view's `page_actions`, then the add button, inside `page.controls`. Write `{{ block.super }}` to keep both |
-| `page.panel` | The part of the toolbar the button closes: the filter form and the applied search and filters |
-| `page.filters` | The filter form, inside `page.panel` |
-| `page.side` | The filter panel beside the table. Drawn from the view's `panel_fields`, and empty when every field is in the toolbar |
-| `page.refinements` | The applied search and filters, inside `page.panel` |
-| `page.content` | The table |
-| `page.footer` | The pager |
+| `page.table_container` | The card, round the table. Replace it to put the table somewhere other than a card |
+| `page.table` | The table component, with its parts |
+| `page.title_bar` | `<c-mvp-tables.table.title-bar />` |
+| `page.toolbar` | `<c-mvp-tables.table.toolbar />` |
+| `page.pager` | `<c-mvp-tables.table.pager />` |
+| `page.content` | The region that is swapped when the table changes, holding all of the above |
 
 ```django
 {% extends "table_view.html" %}
-{% block page.actions %}
-  <c-button icon="export" text="Export" href="{% url 'product-export' %}" />
-  {{ block.super }}
-{% endblock page.actions %}
+{% block page.toolbar %}
+  <c-mvp-tables.table.toolbar search="false">
+    <c-slot name="actions">
+      <c-button icon="export" text="Export" href="{% url 'product-export' %}" />
+    </c-slot>
+  </c-mvp-tables.table.toolbar>
+{% endblock page.toolbar %}
 ```
 
-`{{ block.super }}` is the view's actions and the add button, so where you
-write it decides where they go: before your own actions, after them, or
-nowhere if you leave it out. `page.filters`, `page.controls` and
-`page.actions` are the same blocks, holding the same controls in the same
-order, as on a list page, so one override serves both.
-
-A context key called `actions` is safe on a table page. The toolbar is
-`<c-mvp-tables.toolbar>`, which declares each of its slots, so an unfilled one
-never falls through to a context variable of the same name.
+Each part fills itself from the page, so a part declared bare needs no
+attributes. [The parts](#the-table-component) take attributes and slots to
+customise what they draw.
 
 ### Filters and sorting
 
@@ -233,9 +232,9 @@ the view a filterset and its search and filters appear. Set
 `show_create_action` and the add button does.
 
 The filterset's fields are placed as on a list page. Those named in
-`toolbar_filters` are drawn in the toolbar's panel, in that order, and every
-other field is in the filter panel beside the table. Name them all and there
-is no filter panel and no Filters button:
+`toolbar_filters` are drawn in the toolbar, in that order, and every other
+field is in the filter panel. Name them all and there is no filter panel and no
+Filters button:
 
 ```python
 class ProductTableView(MVPTableView):
@@ -295,7 +294,7 @@ Build each table with a `prefix`, page it with `RequestConfig`, and pass
 `table.prefixed_page_field` as the pager's `param`:
 
 ```django
-<c-mvp.page.list.footer :page_obj="table.page" param="{{ table.prefixed_page_field }}" />
+<c-mvp-tables.table.pager :page_obj="table.page" param="{{ table.prefixed_page_field }}" />
 ```
 
 Leaving `paginate_by` unset means no pagination: the table renders every row,
@@ -457,7 +456,6 @@ usual way to say it.
 | `c-mvp-tables.table.toolbar` | `filter`, `search`, `class`; slot `actions` | The search, the toolbar filters, the filters applied and the Filters toggle, from the page's filterset. It adds the filter panel. With nothing to show it draws nothing |
 | `c-mvp-tables.table.filter-panel` | `as`, `breakpoint`, `title`, `class`; slot `footer` and the default slot | The filterset's other fields with Apply and Clear, as a drawer or beside the rows. With no fields it draws nothing |
 | `c-mvp-tables.table.pager` | `page_obj`, `param`, `class`; the default slot | The range shown and the way to the other pages, under the rows. With one page, no page or unpaged rows it draws nothing, not even an empty row |
-| `c-mvp-tables.toolbar` | slots `heading`, `title`, `actions`, `controls`, `note` and the default slot; `heading_above`, `storage_key`, `class` | The band above a full-page table: a bar that always shows and a panel under it that a button opens and closes |
 
 Give `c-mvp-tables.django-table` a distinct `label` on any page with more than
 one table.
@@ -611,7 +609,7 @@ address.
 
 #### On a list page
 
-On a django-mvp list or table page, put the component inside the list region and
+On a django-mvp list page, put the component inside the list region and
 empty the three blocks that draw the page's own toolbar, filter panel and pager, so
 they are not drawn twice:
 
