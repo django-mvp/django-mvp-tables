@@ -14,6 +14,7 @@ pager, the stylesheet sections that lay them out ("The table layout" to "The fil
 [#19](https://github.com/django-mvp/django-mvp-tables/issues/19), which starts after this merges.
 **Why:** #19 is a change to a way that already exists, built on this one. Splitting them lets this
 one merge without breaking the table page.
+**ADR:** none — the shape of this one feature, written up in its documentation page.
 
 ## D2 — A placed table filters through the page's filterset, and gets no form of its own
 
@@ -27,6 +28,7 @@ and the filter panel draws only fields given in its slot. One table per page fil
 filterset per table, under each table's prefix. That is new view behaviour and a page neither the
 prototype nor `main` has. The option that needs none is the page's own filterset, which is what a
 table view already publishes. A placed table's own filterset is named under the spec's boundary.
+**ADR:** none — scoped to this feature's parts, nothing downstream inherits it.
 
 ## D3 — Tab order follows reading order, not the order written
 
@@ -39,6 +41,7 @@ the parts are written in (FR-023). The filter panel, when beside the rows, comes
 A pager reached before the rows it pages is out of order, and a component whose parts are placed
 by the grid should not make a developer write them in a special order to stay accessible. How the
 pager comes to follow the rows in the source is the plan's (`planning-notes.md`).
+**ADR:** none — the arrangement rule is documented on the component's page, which is where a reader looks.
 
 ## D4 — `<c-mvp-tables.toolbar>` stays until #19
 
@@ -49,6 +52,7 @@ exist side by side until #19 removes the old one.
 **Why:** `main`'s `table_view.html` draws the old toolbar. Removing it here would break the table
 page before #19 rebuilds it, and that is a public break #19 is already set to make in one place,
 with its changelog entry.
+**ADR:** none — a boundary for this feature that the table page's own change removes.
 
 ## D5 — The new stylesheet sections must not change the table page
 
@@ -59,6 +63,7 @@ not scoped to the component.
 would reach it are scoped to the component when they are ported.
 **Why:** D4 keeps the old toolbar on the page, so anything the ported sections change there is a
 regression #19 did not ask for.
+**ADR:** none — local to this feature's stylesheet.
 
 ## D6 — A part renders on any page, with or without django-mvp's page context
 
@@ -67,6 +72,7 @@ context. On a page with none, it raises an error even when given a `title` (chec
 **Chosen:** every part renders without an error on a page that publishes none of what it reads
 (FR-007).
 **Why:** "place a table on any page" is the feature. A page served by a plain Django view is a page.
+**ADR:** none — a requirement on the parts already stated in their documentation.
 
 ## D7 — The pager draws nothing for a single page
 
@@ -74,6 +80,7 @@ context. On a page with none, it raises an error even when given a `title` (chec
 the row that holds it, an empty bar.
 **Chosen:** no row at all (US-1 scenario 11), matching `CONTEXT.md`'s definition of the pager.
 **Why:** an empty bar with a border under a short table is a stray line.
+**ADR:** none — a single behaviour of the pager, documented with it.
 
 ## D8 — No goal is cited
 
@@ -82,6 +89,7 @@ yet (three empty rows).
 **Chosen:** the spec cites none and says so. No goal is invented for it.
 **Why:** a goal written to fill a header would steer nothing. Writing the package's goals is its
 own piece of work.
+**ADR:** none — nothing was decided beyond leaving the field empty.
 
 ## D9 — `/table/multiple/` comes with this feature
 
@@ -95,6 +103,7 @@ are compared with the prototype before the merge. Without a page of its own the 
 screen to compare. The page is the prototype's, so nothing is designed for it. Its source panels
 use django-mvp's `{% show_code %}`, which renders on `main`'s dependencies with no new dependency
 (checked, `research.md`).
+**ADR:** none — local to this feature's demo page.
 
 ## D10 — Nested markers: toggles, the toolbar's form and the panel's form
 
@@ -108,6 +117,7 @@ keeps the fields). `table_parts` returns `head` and `tail`, which the component 
 of the rows.
 **Why:** each rule needs to find its target without reading the markup a part draws, and the
 panel's fields have to survive when only its form goes.
+**ADR:** none — the markers are the component's internal contract, documented with the arrangement.
 
 ## D11 — The test urlconf gains one route for the placed-table page
 
