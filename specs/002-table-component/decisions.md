@@ -129,14 +129,15 @@ test-only view and template. The existing test urlconf's contents are unchanged.
 bar. Neither belongs on a demo page.
 **ADR:** none — local to the test suite.
 
-## D12 — The low-stock example uses the `bell` icon
+## D12 — The low-stock example names no icon
 
-**Open:** the prototype's low-stock example draws `exclamation-triangle`, which this repository's
-icon set does not have, so the page answered 500.
-**Chosen:** the example draws `bell`.
-**Why:** the page has to render on this repository's icons, and the choice of icon is not part of
-the layout the specification fixes.
-**ADR:** none — a single icon on one demo page.
+**Open:** the prototype's low-stock example names `exclamation-triangle`, which this repository's
+icon set does not have. With `DEBUG` on, the icon library draws nothing for an unknown name, so the
+prototype's page shows no icon. With `DEBUG` off it raises, and the page answered 500.
+**Chosen:** the example names no icon, which is what a reader of the prototype sees.
+**Why:** the page has to render with `DEBUG` off, and drawing a different icon would change what
+a reader sees.
+**ADR:** none — a single attribute on one demo page.
 
 ## D13 — The multiple-tables page builds six tables and draws eight
 

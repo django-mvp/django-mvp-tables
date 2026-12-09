@@ -57,7 +57,7 @@ class StockOverview(MVPTemplateView):
       {% cotton:verbatim %}
       <c-card>
         <c-mvp-tables.table :table="low_stock" label="Low stock">
-          <c-mvp-tables.table.title-bar title="Low stock" icon="bell" result_count="{{ low_stock.rows|length }}">
+          <c-mvp-tables.table.title-bar title="Low stock" result_count="{{ low_stock.rows|length }}">
             <c-slot name="badges"><c-badge size="sm" variant="warning" soft>Reorder</c-badge></c-slot>
             <c-slot name="actions">
               <c-button size="sm" ghost text="Export" href="#" />
