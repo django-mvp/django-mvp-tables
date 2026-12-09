@@ -1,0 +1,16 @@
+{% extends "table_view.html" %}
+{% comment %}
+  The same table as table_view.html, straight on the page instead of in a
+  card, filling it: it meets the app shell's edges, takes all the height under
+  the app header, and only its body scrolls. For a table that is the
+  application, not a section of a page. Choose it with
+  template_name = "table_view_fill.html" on the view.
+{% endcomment %}
+{# The shell's footer belongs to a page that ends, and this one does not. #}
+{% block app.footer %}{% endblock app.footer %}
+{% block content %}
+  <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-fill {{ page.class }}" only>
+    {% block page.content %}{{ block.super }}{% endblock page.content %}
+  </c-mvp.page>
+{% endblock content %}
+{% block page.table_container %}{% block page.table %}{{ block.super }}{% endblock page.table %}{% endblock page.table_container %}

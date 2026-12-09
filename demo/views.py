@@ -2,100 +2,224 @@
 
 # MVPTemplateView, not TemplateView: it supplies the page title, subtitle and
 # breadcrumbs the application shell draws around the content.
+from django.shortcuts import redirect
+from django.utils.functional import cached_property
 from django_tables2 import RequestConfig
 from mvp.views import MVPCreateView, MVPTemplateView, MVPUpdateView
 
 from demo.filters import ProductFilter
 from demo.forms import ProductForm
 from demo.models import Product
-from demo.tables import ColumnBehaviourTable, ProductTable
+from demo.tables import ProductTable
 from mvp_tables.views import MVPTableView
 
-#: The title layouts django-mvp ships, for ``?title_layout=``.
-TITLE_LAYOUTS = ("default", "inline", "compact", "centred")
+#: What the demo's Configure dialog can change on the table view, as sections
+#: of ``(name, label, kind, ((value, label), ...))``. ``kind`` is ``"choice"``
+#: (one of a few, drawn as buttons) or ``"toggle"`` (on or off). The first
+#: value of each is its default. The demo reads them and nothing in the package
+#: does.
+SECTIONS = (
+    (
+        "Page",
+        (
+            (
+                "surface",
+                "Surface",
+                "choice",
+                (("card", "Card"), ("page", "Fills the page")),
+            ),
+            (
+                "fit",
+                "Height",
+                "choice",
+                (("screen", "Fits the screen"), ("content", "Grows with its rows")),
+            ),
+            (
+                "filters",
+                "Filters",
+                "choice",
+                (("drawer", "Drawer"), ("beside", "Beside the table"), ("off", "None")),
+            ),
+        ),
+    ),
+    (
+        "Parts",
+        (
+            ("title_bar", "Title bar", "toggle", (("on", "On"), ("off", "Off"))),
+            ("add", "Add button", "toggle", (("on", "On"), ("off", "Off"))),
+            ("toolbar", "Toolbar", "toggle", (("on", "On"), ("off", "Off"))),
+            ("search", "Search", "toggle", (("on", "On"), ("off", "Off"))),
+            (
+                "buttons",
+                "Extra toolbar buttons",
+                "toggle",
+                (("off", "Off"), ("on", "On")),
+            ),
+            ("pager", "Pager", "toggle", (("on", "On"), ("off", "Off"))),
+            ("totals", "Totals row", "toggle", (("on", "On"), ("off", "Off"))),
+        ),
+    ),
+    (
+        "Data",
+        (
+            ("rows", "Rows", "choice", (("all", "60"), ("few", "5"), ("none", "None"))),
+            (
+                "page_size",
+                "Rows per page",
+                "choice",
+                (("25", "25"), ("10", "10"), ("50", "50")),
+            ),
+            ("columns", "Columns", "choice", (("all", "All"), ("few", "Five"))),
+        ),
+    ),
+)
+OPTIONS = tuple(option for _title, options in SECTIONS for option in options)
+#: The columns the "Five" choice keeps.
+FEW_COLUMNS = ("name", "sku", "category", "price", "status")
+SESSION_KEY = "table_demo_config"
+#: The columns the multiple-tables page shows, so each table fits beside another.
+SHORT_COLUMNS = ("name", "sku", "category", "stock", "status")
 
 
-class TitleLayoutFromQueryMixin:
-    """Let ``?title_layout=`` choose the page's title layout.
+def exclude_except(keep):
+    """Return the names of every product column not in ``keep``."""
+    return [name for name in ProductTable.base_columns if name not in keep]
 
-    The demo uses it to show each layout on the same table.
+
+class TableDemoView(MVPTableView):
+    """One table view whose configuration the Configure form changes.
+
+    The form sends its choices back as query parameters. The view keeps them in
+    the session, so sorting, searching and paging do not lose them. The form
+    asks with htmx on every change and swaps the page's content, leaving the
+    form itself open. This exists only to demonstrate the package.
     """
-
-    def get_page_title_layout(self):
-        """Return the layout named in the query string, or the page's own."""
-        chosen = self.request.GET.get("title_layout")
-        return chosen if chosen in TITLE_LAYOUTS else super().get_page_title_layout()
-
-
-class OverviewView(MVPTemplateView):
-    """What this package is, and what it puts on a page."""
-
-    template_name = "demo/overview.html"
-    page_title = "Overview"
-    page_subtitle = "What this package puts on a page"
-    breadcrumbs = [{"text": "Overview"}]
-
-
-class DataTablesView(TitleLayoutFromQueryMixin, MVPTableView):
-    """The product table: search, filters, sortable columns, a footer row and pages."""
 
     model = Product
     table_class = ProductTable
-    paginate_by = 25
-    show_create_action = True
+    template_name = "demo/table_demo.html"
     create_form_class = ProductForm
     page_title = "Products"
-    page_eyebrow = "Catalogue"
-    page_lead = "Every product, sortable by any column."
     # A list page's filterset, sort included. The column headings sort the table,
     # so the view drops the sort.
     filterset_class = ProductFilter
     toolbar_filters = ["q", "status", "category", "o"]
 
+    def get(self, request, *args, **kwargs):
+        """Store a submitted configuration, then show the page without it."""
+        names = {option[0] for option in OPTIONS}
+        if "reset" in request.GET:
+            request.session.pop(SESSION_KEY, None)
+            return redirect(request.path)
+        chosen = {k: v for k, v in request.GET.items() if k in names}
+        if chosen:
+            request.session[SESSION_KEY] = chosen
+            # The Configure form asks with htmx and swaps the page's content, so
+            # it is answered with the page itself. A plain request is sent on to
+            # the address without the choices in it.
+            if not request.headers.get("HX-Request"):
+                return redirect(request.path)
+        return super().get(request, *args, **kwargs)
 
-class CustomToolbarTableView(MVPTableView):
-    """The product table with a toolbar a project has filled in for itself."""
+    def is_region_request(self):
+        """Answer the Configure form, which swaps the page's content, with the content alone."""
+        # htmx sends the target's id and <main> has none, so the form says so itself.
+        return "X-Table-Demo" in self.request.headers or super().is_region_request()
 
-    model = Product
-    table_class = ProductTable
-    template_name = "demo/table_custom_toolbar.html"
-    page_title = "Stock"
-    page_lead = "Every product, with what is left of it."
-    paginate_by = 25
-    show_create_action = True
-    filterset_class = ProductFilter
-    toolbar_filters = ["q", "status", "priority"]
+    @cached_property
+    def config(self):
+        """Return the chosen value of every option, the default where none is."""
+        stored = self.request.session.get(SESSION_KEY, {})
+        return {
+            name: stored[name] if stored.get(name) in dict(choices) else choices[0][0]
+            for name, _label, _kind, choices in OPTIONS
+        }
 
+    @property
+    def table_fit(self):
+        """The height choice."""
+        return self.config["fit"]
 
-class EmptyTableView(DataTablesView):
-    """The product table with no records in it."""
+    @property
+    def table_filters_as(self):
+        """Beside the table, or in a drawer."""
+        return "beside" if self.config["filters"] == "beside" else "drawer"
 
-    page_title = "No products"
+    @property
+    def show_create_action(self):
+        """Whether the Add button is on."""
+        return self.config["add"] == "on"
+
+    def get_table_kwargs(self):
+        """Leave out every column the five-column choice does not keep."""
+        kwargs = super().get_table_kwargs()
+        if self.config["columns"] == "few":
+            kwargs["exclude"] = exclude_except(FEW_COLUMNS)
+        return kwargs
+
+    def get_table(self, **kwargs):
+        """Build the table, leaving out its footer row when the totals row is off.
+
+        django-tables2 draws the footer row when a column declares one and the
+        table's ``show_footer`` is true, so turning that off for this request's
+        table hides the row without touching the table class.
+        """
+        table = super().get_table(**kwargs)
+        table.show_footer = self.config["totals"] == "on"
+        return table
+
+    def get_paginate_by(self, queryset):
+        """Return no page size when the pager is left out."""
+        return None if self.config["pager"] == "off" else int(self.config["page_size"])
 
     def get_queryset(self):
-        """Return no products at all."""
-        return Product.objects.none()
+        """Return all, five or none of the products."""
+        products = super().get_queryset()
+        if self.config["rows"] == "none":
+            return products.none()
+        if self.config["rows"] == "few":
+            return products.filter(
+                pk__in=list(products.values_list("pk", flat=True)[:5])
+            )
+        return products
 
-
-class BareTableView(MVPTableView):
-    """A table with no search, filter, add action or pagination."""
-
-    model = Product
-    table_class = ProductTable
-    page_title = "Bare table"
-
-
-class ColumnBehaviourTableView(MVPTableView):
-    """Shrink, grow, wrap-with-a-maximum-width and no-wrap, each on its own column."""
-
-    model = Product
-    table_class = ColumnBehaviourTable
-    paginate_by = 25
-    page_title = "Column behaviour"
-
-
-#: The columns the multiple-tables page shows, so each table fits beside another.
-SHORT_COLUMNS = ("name", "sku", "category", "stock", "status")
+    def get_context_data(self, **kwargs):
+        """Add the choices the template and its form read."""
+        context = super().get_context_data(**kwargs)
+        context["demo_config"] = self.config
+        # The toolbar's own value for "no filters" is the text "false".
+        context["demo_filter"] = (
+            "false" if self.config["filters"] == "off" else context.get("filter")
+        )
+        context["demo_base"] = (
+            "table_view_fill.html"
+            if self.config["surface"] == "page"
+            else "table_view.html"
+        )
+        context["demo_sections"] = [
+            {
+                "title": title,
+                "options": [
+                    {
+                        "name": name,
+                        "label": label,
+                        "toggle": kind == "toggle",
+                        "on": self.config[name] == "on",
+                        "choices": [
+                            {
+                                "value": value,
+                                "label": text,
+                                "checked": value == self.config[name],
+                            }
+                            for value, text in choices
+                        ],
+                    }
+                    for name, label, kind, choices in options
+                ],
+            }
+            for title, options in SECTIONS
+        ]
+        return context
 
 
 class MultipleTablesView(MVPTemplateView):
@@ -109,15 +233,15 @@ class MultipleTablesView(MVPTemplateView):
     page_title = "Multiple tables"
     page_lead = (
         "A view builds as many tables as it likes and hands them to the template. "
-        "The table component then places each one in a card, a dialog or straight "
-        "on the page."
+        "The table component then places each one in a card, a dialog or straight on the page."
     )
     breadcrumbs = [{"text": "Multiple tables"}]
 
     def short_table(self, queryset, prefix, per_page=None):
-        """Build a product table of five columns, paged when ``per_page`` is given."""
-        exclude = [c for c in ProductTable.base_columns if c not in SHORT_COLUMNS]
-        table = ProductTable(queryset, prefix=prefix, exclude=exclude)
+        """Build a product table with five columns, paged when ``per_page`` is given."""
+        table = ProductTable(
+            queryset, prefix=prefix, exclude=exclude_except(SHORT_COLUMNS)
+        )
         RequestConfig(
             self.request, paginate={"per_page": per_page} if per_page else False
         ).configure(table)

@@ -1,157 +1,56 @@
-{% extends "list_view.html" %}
-{% load i18n %}
+{% extends "page_view.html" %}
+{% load i18n static %}
 {% comment %}
-  Overrides the outer `content` block, not page.header/page.content-wrapper:
-  those sit inside page_view.html's <c-mvp.container>, a plain div that breaks
-  the flex chain a filled layout needs.
+  A table page is django-mvp's standard page with one <c-mvp-tables.table> as
+  the page's content, placed in a card. The page's title is the table's
+  title, at the start of its title bar with the row count beside it, so
+  page.title is emptied here. table_view_fill.html puts the same table
+  straight on the page, filling it, by overriding page.table_container.
+
+  table_fit decides how the page meets the screen's height. "screen" (the
+  default) fits the card inside the screen under the app header, so the page
+  has no scrollbar and the rows scroll inside the card. "content" lets the
+  card be as tall as its rows and the page scroll.
 {% endcomment %}
-{% comment %}
-  The breadcrumb trail draws in the app header, not here, so page.header has
-  nothing of its own to draw — it stays declared for a project that filled it.
-{% endcomment %}
-{% comment %}
-  app.footer is emptied: the shell's footer belongs to a page that ends, and
-  this one does not — the table spends the whole viewport, so a footer under
-  it either steals rows or never comes into view.
-{% endcomment %}
-{% block app.footer %}{% endblock app.footer %}
+{% block title %}
+  {{ page.title }}
+  {% if page_obj and page_obj.number > 1 %}
+    {% blocktrans with number=page_obj.number total=page_obj.paginator.num_pages %}(page {{ number }} of {{ total }}){% endblocktrans %}
+  {% endif %}
+{% endblock title %}
+{% block page.title %}{% endblock page.title %}
+{# The shell's footer belongs to a page that ends, and a screen-fitted one does not. #}
+{% block app.footer %}{% if table_fit != "screen" %}{{ block.super }}{% endif %}{% endblock app.footer %}
 {% block content %}
-  <c-mvp.page fill class="mvp-table-page {{ page.class }}" only>
-    {% block page.content-wrapper %}
-      {% comment %}
-        gap="0" and padding on the bands, never the page: the table meets the
-        shell edges, so a gap or page padding would inset the scroll region.
-        Three bands stay put (anything in page.header, the toolbar, the
-        footer) and the table between them is the one thing that scrolls.
-      {% endcomment %}
-      <c-mvp.page.content gap="0" only>
-        {% comment %}
-          No header and no gap in either direction, so the empty header row adds no space above the toolbar and the table meets the panel.
-        {% endcomment %}
-        <c-mvp.page.layout class="mvp-table-layout" only>
-          <c-slot name="side">
-            {% block page.side %}
-              {{ block.super }}
-            {% endblock page.side %}
-          </c-slot>
-          {# The region swapped as on a list page; display: contents keeps the flex chain the #}
-          {# filled layout needs. #}
-          <div id="{{ list_region_id }}" class="contents">
-          {% block page.header %}
-          {% endblock page.header %}
-          {% block page.toolbar %}
-            <c-mvp-tables.toolbar heading_above="{% if page.title_layout != 'compact' %}1{% endif %}" only>
-              {% if refinements %}
-                <c-slot name="note">
-                  {% blocktrans count counter=refinements|length %}{{ counter }} filter active{% plural %}{{ counter }} filters active{% endblocktrans %}
-                </c-slot>
-              {% endif %}
-              {# Compact draws the title in the bar; any other layout draws it above the bar. #}
-              <c-slot name="heading">
-                {% block page.title %}
-                  <c-mvp.page.title :layout="page.title_layout" class="mvp-table-title" only>
-                    <c-slot name="eyebrow">{% block page.eyebrow %}{{ page.title_args.eyebrow }}{% endblock page.eyebrow %}</c-slot>
-                    <c-slot name="heading">{% block page.heading %}{{ page.title_args.title }}{% endblock page.heading %}</c-slot>
-                    <c-slot name="lead">{% block page.lead %}{{ page.title_args.lead }}{% endblock page.lead %}</c-slot>
-                    <c-slot name="info_trigger">
-                      {% block page.info %}
-                        <c-mvp.page.info :text="page.title_args.info" :title="page.title_args.title" :actions="page.title_args.info_actions" only />
-                      {% endblock page.info %}
-                    </c-slot>
-                    <c-slot name="actions"></c-slot>
-                  </c-mvp.page.title>
-                {% endblock page.title %}
-              </c-slot>
-              <c-slot name="title">
-                {% block page.summary %}
-                  <c-mvp.page.list.summary class="whitespace-nowrap"
-                                           :result_count="result_count"
-                                           :refinements="refinements"
-                                           :model_info="model_info"
-                                           only />
-                {% endblock page.summary %}
-              </c-slot>
-              <c-slot name="controls">
-                {# The same controls as a list page, in its order. page.actions holds Add. #}
-                {% block page.controls %}
-                  {% if panel_fields %}
-                    <c-mvp.page.side.toggle compact
-                                            :for="filter_panel_id"
-                                            text="{% trans "Filters" %}"
-                                            icon="filter"
-                                            :count="panel_applied_count" />
-                  {% endif %}
-                  {% block page.actions %}
-                    {% for action in page.title_args.actions %}<c-button size="sm" :attrs="action" only />{% endfor %}
-                    <c-mvp.page.list.actions.create compact
-                                                :directory="directory"
-                                                    :create_form="create_form"
-                                                    :create_modal_title="create_modal_title" />
-                  {% endblock page.actions %}
-                {% endblock page.controls %}
-              </c-slot>
-              {% block page.panel %}
-                {# The panel the toggle closes. The filter panel itself sits beside the table. #}
-                {% if filter %}
-                  {% block page.filters %}
-                    <form id="filterForm"
-                          method="get"
-                          action="."
-                          class="flex flex-wrap items-center gap-x-3 gap-y-2"
-                          hx-boost="true"
-                          hx-target="#{{ list_region_id }}"
-                          hx-select="#{{ list_region_id }}"
-                          hx-select-oob="#{{ filter_panel_id }}"
-                          hx-swap="outerHTML">
-                      {# Enter in a text field submits only through a submit button, and some forms have none. #}
-                      <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
-                      {# The column headings write the order; the form keeps it when it submits. #}
-                      {% if table_sort %}
-                        <input type="hidden" name="{{ table.prefixed_order_by_field }}" value="{{ table_sort }}">
-                      {% endif %}
-                      {% for field in toolbar_fields %}
-                        <c-mvp.page.list.filters.field :field="field" />
-                      {% endfor %}
-                    </form>
-                  {% endblock page.filters %}
-                  {% block page.refinements %}
-                    <c-mvp.page.list.refinements :refinements="refinements"
-                                                 :clear_refinements_url="clear_refinements_url"
-                                                 hx-boost="true"
-                                                 hx-target="#{{ list_region_id }}"
-                                                 hx-select="#{{ list_region_id }}"
-                                                 hx-select-oob="#{{ filter_panel_id }}"
-                                                 hx-swap="outerHTML"
-                                                 only />
-                  {% endblock page.refinements %}
-                {% endif %}
-              {% endblock page.panel %}
-            </c-mvp-tables.toolbar>
-          {% endblock page.toolbar %}
-          {% block page.content %}
-            <c-mvp-tables.django-table :table="table"
-                                       class="flex-1 min-h-0"
-                                      :empty_state="empty_state"
-                                      :refinements="refinements"
-                                      :clear_refinements_url="clear_refinements_url"
-                                      :directory="directory"
-                                      :create_form="create_form"
-                                      :model_info="model_info" />
-          {% endblock page.content %}
-          {% block page.footer %}
-            {% if page_obj %}
-              <c-mvp.page.list.footer :page_obj="page_obj"
-                                  class="mvp-table-pager shrink-0 px-4 py-2 border-t border-line"
-                                  hx-boost="true"
-                                  hx-target="#{{ list_region_id }}"
-                                  hx-select="#{{ list_region_id }}"
-                                  hx-select-oob="#{{ filter_panel_id }}"
-                                  hx-swap="outerHTML" />
-            {% endif %}
-          {% endblock page.footer %}
-          </div>
-        </c-mvp.page.layout>
-      </c-mvp.page.content>
-    {% endblock page.content-wrapper %}
-  </c-mvp.page>
+  {% if table_fit == "screen" %}
+    <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-screen {{ page.class }}" only>
+{% block page.content %}
+        {# The region swapped as on a list page. It holds the whole table, filter panel included. #}
+        <div id="{{ list_region_id }}" class="mvp-table-page-region">
+          {% block page.table_container %}
+          <c-card class="mvp-table-page-card">
+          {% block page.table %}
+          <c-mvp-tables.table :label="page.title_args.title">
+            {% comment %}
+              Each part fills itself from this page's context. A block per part:
+              override one to customise the part, or empty it to leave the part out.
+            {% endcomment %}
+            {% block page.title_bar %}<c-mvp-tables.table.title-bar />{% endblock page.title_bar %}
+            {% block page.toolbar %}<c-mvp-tables.table.toolbar />{% endblock page.toolbar %}
+            {% block page.pager %}<c-mvp-tables.table.pager />{% endblock page.pager %}
+          </c-mvp-tables.table>
+          {% endblock page.table %}
+          </c-card>
+          {% endblock page.table_container %}
+        </div>
+      {% endblock page.content %}
+    </c-mvp.page>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
 {% endblock content %}
+{% block extra_js %}
+  {{ block.super }}
+  <script src="{% static 'js/list_view.js' %}"></script>
+  {% if filter %}{{ filter.form.media }}{% endif %}
+{% endblock extra_js %}

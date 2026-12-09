@@ -37,6 +37,8 @@ INSTALLED_APPS = [
     "django.contrib.sites",
     "django.contrib.staticfiles",
     "mvp",
+    # Serves the demo's documentation, demo/docs, inside the application shell.
+    "mvp_sphinx",
     "mvp_layout",
     "object_preferences",
     # The components django-mvp's own templates are built from. Below "mvp",
@@ -119,7 +121,7 @@ CRISPY_TEMPLATE_PACK = "daisyui"
 # the dock shown below the sidebar breakpoint.
 FLEX_MENUS = {
     "renderers": {
-        "sidebar": "mvp.renderers.SidebarRenderer",
+        "sidebar": "mvp_sphinx.renderers.SidebarRenderer",
         "dock": "mvp.renderers.MobileFooterNavRenderer",
     },
     "log_url_failures": DEBUG,
@@ -142,6 +144,9 @@ EASY_ICONS = {
 
 # Deep-merged over django-mvp's defaults, so only the differences appear here.
 MVP_CONFIG = {
+    # A table page draws its title as any other page does: eyebrow, heading
+    # and lead stacked.
+    "page_title": {"layout": {"table": "default"}},
     "layout": {
         "sidebar": {
             "title": "django-mvp-tables",

@@ -1,52 +1,30 @@
-"""Sidebar navigation for the demo project, registered by ``DemoConfig.ready``."""
+"""The demo's navigation.
+
+The documentation is the demo's main app, so its contents are the sidebar on
+every page. The demo pages go on the documentation's menu, under its contents.
+"""
 
 # A menu entry whose view_name will not resolve is dropped without an error, so a
 # page missing from the sidebar is usually a name that does not match the route.
 from flex_menu import MenuItem
-from mvp.menus import AppMenu
 
-AppMenu.extend(
-    [
-        MenuItem(
-            name="overview",
-            view_name="overview",
-            extra_context={"label": "Overview", "icon": "overview"},
-        ),
-        MenuItem(
-            name="table-pages",
-            extra_context={"label": "Table pages", "icon": "table"},
-            children=[
-                MenuItem(
-                    name="table-full",
-                    view_name="djangotables2",
-                    extra_context={"label": "Full-page table", "icon": "table"},
-                ),
-                MenuItem(
-                    name="table-custom-toolbar",
-                    view_name="table-custom-toolbar",
-                    extra_context={"label": "Custom toolbar", "icon": "table"},
-                ),
-                MenuItem(
-                    name="table-column-behaviour",
-                    view_name="table-column-behaviour",
-                    extra_context={"label": "Column behaviour", "icon": "table"},
-                ),
-                MenuItem(
-                    name="table-none",
-                    view_name="table-none",
-                    extra_context={"label": "No rows", "icon": "table"},
-                ),
-                MenuItem(
-                    name="table-bare",
-                    view_name="table-bare",
-                    extra_context={"label": "Bare table", "icon": "table"},
-                ),
-                MenuItem(
-                    name="table-multiple",
-                    view_name="table-multiple",
-                    extra_context={"label": "Multiple tables", "icon": "table"},
-                ),
-            ],
-        ),
-    ]
+from demo.mounted import docs
+
+docs.menu.append(
+    MenuItem(
+        name="table-pages",
+        extra_context={"label": "Demos", "icon": "table"},
+        children=[
+            MenuItem(
+                name="table-full",
+                view_name="djangotables2",
+                extra_context={"label": "Single table view", "icon": "table"},
+            ),
+            MenuItem(
+                name="table-multiple",
+                view_name="table-multiple",
+                extra_context={"label": "Multiple tables", "icon": "table"},
+            ),
+        ],
+    )
 )
