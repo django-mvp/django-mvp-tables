@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This is a minor release, and a breaking one for a project that placed the old
+toolbar or overrode the table page's blocks. See Removed.
+
 ### Added
 
 - `c-mvp-tables.table` places a table on any page, in a card or in a dialog. It
@@ -33,6 +36,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   create action and page of rows, and render on a page with no django-mvp
   context. The pager draws nothing when the rows fit on one page.
 - `--mvp-table-surface` sets the ground the table's pinned cells sit on.
+- `table_fit` on a table view chooses how the page meets the screen's height:
+  `"screen"` (the default) fits the card under the app header so only the rows
+  scroll, and `"content"` lets the card grow with its rows.
+- `table_view_fill.html` draws the same table straight on the page with no card,
+  filling the height under the app header. Choose it with `template_name`.
+- The blocks `page.title_bar`, `page.toolbar`, `page.pager`, `page.table` and
+  `page.table_container` on `table_view.html`. Emptying a part's block leaves
+  the part out.
+- `table_filters_as` on a table view (`"drawer"`, the default, or `"beside"`) is
+  published to the page, and the filter panel follows it.
+
+### Changed
+
+- The table page draws one table component in a card. Its title is now the start
+  of the card's title bar with the row count in a badge, and the page draws no
+  title section above it. `page.title` is empty.
+- The page's app footer is left out only when `table_fit` is `"screen"`.
+
+### Removed
+
+- `<c-mvp-tables.toolbar>`, the band above a full-page table. Declare
+  `<c-mvp-tables.table.toolbar />` inside a `<c-mvp-tables.table>` instead.
+- These blocks of `table_view.html`, which no longer draw anything on a table
+  page: `page.content-wrapper`, `page.header`, `page.eyebrow`, `page.heading`,
+  `page.lead`, `page.info`, `page.summary`, `page.controls`, `page.actions`,
+  `page.panel`, `page.filters`, `page.refinements`, `page.side` and
+  `page.footer`. A project that overrode one overrides `page.title_bar`,
+  `page.toolbar`, `page.pager`, `page.table` or `page.table_container`, or
+  passes slots and attributes to the part. Buttons added beside the Add button
+  go in the title bar's `actions` slot, and buttons added before the Filters
+  button go in the toolbar's `actions` slot.
+- The toolbar that opened and closed, and the choice it kept in the browser.
+- The `mvp-table-toolbar-*` and `mvp-table-layout` classes that styled it.
 
 ## [v0.1.4] - 2026-12-09
 
