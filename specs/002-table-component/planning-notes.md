@@ -19,6 +19,12 @@ the repo's standards, at the same paths:
 - `mvp_tables/templates/cotton/mvp_tables/table/pager.html`
 - `mvp_tables/static/mvp_tables/tables.css`, the sections from "The table layout" to "The filter
   panel", and the header row background variable (`--mvp-table-head-bg`) the region's rules read.
+- `demo/templates/demo/multiple.html` (every example, the "Show featured products" dialog included)
+- `demo/templates/cotton/demo/section.html`
+- the `/table/multiple/` parts of `demo/views.py` (`MultipleTablesView`, a plain `MVPTemplateView`
+  handing six prefixed tables to its template, with the `short_table` helper the prototype's
+  "Duplication to remove" names, and `SHORT_COLUMNS`), `demo/urls.py` (the `table-multiple` route)
+  and `demo/menus.py` (an entry beside the existing demo pages)
 
 "The table page" and "The fill page" sections of the same stylesheet are not this feature's.
 

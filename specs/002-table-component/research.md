@@ -24,3 +24,5 @@ sources.
 | The panel's Clear keeps the search and toolbar filters | Holds: django-mvp's `clear_panel_url` removes the panel's filter parameters only |
 | A table view on `main` publishes `list_region_id`, `toolbar_fields`, `panel_fields`, `panel_applied_count`, `clear_panel_url`, `refinements` and `table_sort` | Holds. `table_filters_as` is not published on `main` (the prototype adds it to the view, which is #19's). The filter panel falls back to a drawer |
 | `main`'s table page wraps its toolbar, table and pager in the `list_region_id` region | Holds (`table_view.html`) |
+| django-mvp's `{% show_code %}` renders the demo's section with a live table and its source, without django-mvp-sphinx | Holds: the tag is in `mvp/templatetags/mvp.py` in django-mvp 0.47.0. The prototype's `cotton/demo/section.html` rendered on `main`'s dependencies |
+| `main`'s demo data has what `/table/multiple/` reads (`is_featured`, the Kitchen and Garden categories) | Holds (`demo/models.py`, `seed_demo`) |

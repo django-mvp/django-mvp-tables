@@ -144,8 +144,8 @@ page that filters, search and filter the table's rows through its toolbar and fi
 **Why this priority**: what a developer places (US-1) is for a user to work with. These are the
 behaviours that must hold wherever the table is placed.
 
-**Independent test**: load a page that places tables in a card, in a dialog and on the page, at
-desktop and phone widths, and work through them with the pointer and the keyboard.
+**Independent test**: load the demo's `/table/multiple/` page, which places tables in a card, in a
+dialog and on the page, at desktop and phone widths, and work through them with the pointer and the keyboard.
 
 **Acceptance scenarios**
 
@@ -288,6 +288,11 @@ dependencies (`research.md`, "Assumptions checked").
   MUST look and behave as they do on `main` before this feature.
 - **FR-026**: The component and its parts MUST be documented in the package's documentation, with
   an example for each part, and the change MUST be recorded in `CHANGELOG.md`.
+- **FR-027**: The demo MUST serve a `/table/multiple/` page, reachable from its menu, that places
+  tables with the component in every arrangement US-1 describes (on its own, in a card, with a
+  title bar's slots filled, paged under a prefix, at a fixed height, side by side, in a dialog),
+  each shown live with its source. It shows its source with django-mvp's `{% show_code %}`, which
+  `main`'s dependencies already supply.
 
 ### Key entities
 
@@ -300,9 +305,9 @@ dependencies (`research.md`, "Assumptions checked").
 - **SC-001**: A developer places a table in a card, in a dialog or on a page with one tag and no
   view changes beyond handing the table to the template.
 - **SC-002**: Every part works as a bare tag on a table view's page, with no attributes.
-- **SC-003**: Every example on the prototype's `/table/multiple/` page and the guide's Table layout
-  pages renders on `main` from the ported templates and stylesheet, and matches the prototype's
-  screens at 1440×900 and 390×800.
+- **SC-003**: The demo's `/table/multiple/` page, with `seed_demo` data, matches the prototype's
+  `/table/multiple/` at 1440×900 and 390×800, every example included, with the "Show featured
+  products" dialog opened once.
 - **SC-004**: Two placed tables on one page page independently, and no two elements share an id.
 - **SC-005**: The table view's page and its tests are unchanged by this feature.
 
@@ -331,15 +336,17 @@ In this feature:
 
 - `<c-mvp-tables.table>` and its four parts, the stylesheet sections that lay them out, their
   tests and their documentation.
+- The demo's `/table/multiple/` page: six tables placed with the component, in a card, with a title
+  bar, with badges and buttons, paged, at a fixed height, side by side and in a dialog, each shown
+  live with its source. It is the screen this feature is compared with the prototype on.
 
 Not in this feature:
 
 - The table view's page rebuilt on the component (`table_view.html`, `table_view_fill.html`, the
   view's `table_fit`, the page's blocks), removing `<c-mvp-tables.toolbar>`, the old demo pages,
-  and the demo's guide and its `/table/` and `/table/multiple/` pages:
+  and the demo's guide and its `/table/` page:
   [#19](https://github.com/django-mvp/django-mvp-tables/issues/19).
 - A placed table with a filterset of its own, separate from the page's.
-- A page in the demo that shows the component. The demo pages come with #19.
 
 ## Assumptions
 

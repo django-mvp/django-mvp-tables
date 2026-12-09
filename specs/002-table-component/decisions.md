@@ -10,7 +10,7 @@ and can be overturned at review.
 **Chosen:** this feature delivers `<c-mvp-tables.table>`, its title bar, toolbar, filter panel and
 pager, the stylesheet sections that lay them out ("The table layout" to "The filter panel" in
 `tables.css`), their tests and their documentation. The table page, its blocks, `table_fit`,
-`table_view_fill.html`, the old toolbar's removal and the demo's guide and pages are
+`table_view_fill.html`, the old toolbar's removal, the demo's guide and its `/table/` page are
 [#19](https://github.com/django-mvp/django-mvp-tables/issues/19), which starts after this merges.
 **Why:** #19 is a change to a way that already exists, built on this one. Splitting them lets this
 one merge without breaking the table page.
@@ -83,11 +83,15 @@ yet (three empty rows).
 **Why:** a goal written to fill a header would steer nothing. Writing the package's goals is its
 own piece of work.
 
-## D9 — The demo does not change in this feature
+## D9 — `/table/multiple/` comes with this feature
 
 **Open:** the prototype shows the component on `/table/multiple/` and the guide's Table layout
-pages, both of which #19 brings over.
-**Chosen:** the component is proven by its tests and documented in the package's documentation. No
-demo page is added here.
-**Why:** those pages are #19's. A demo page of this feature's own would be a page neither the
-prototype nor the plan for `main` has, and #19 would then replace it.
+pages. This specification first left both to #19.
+**Chosen:** `/table/multiple/` moves into this feature, ported from the prototype: the page's
+template, the demo's section component, the view handing six prefixed tables to its template, its
+URL and a menu entry beside the existing demo pages. The guide's pages and `/table/` stay with #19.
+**Why:** a success criterion has to be measurable on this feature's own result, and the screens
+are compared with the prototype before the merge. Without a page of its own the feature has no
+screen to compare. The page is the prototype's, so nothing is designed for it. Its source panels
+use django-mvp's `{% show_code %}`, which renders on `main`'s dependencies with no new dependency
+(checked, `research.md`).
