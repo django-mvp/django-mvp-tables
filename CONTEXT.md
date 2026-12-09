@@ -53,6 +53,24 @@ none gets the project's default for wrapping and an alignment inferred from
 the column's kind.
 _Avoid_: column style, column format.
 
+**Table component**:
+The component `c-mvp-tables.table`: a table placed on any page, in a card or in
+a dialog, with the parts declared inside it. It draws the rows and no surface of
+its own.
+_Avoid_: table widget, table block.
+
+**Part**:
+One piece a table component draws round its rows, declared inside its tag: the
+title bar, the toolbar, the filter panel or the pager. A part that is not
+declared is not drawn.
+_Avoid_: section, slot (a slot is how Cotton passes markup in, not the thing
+drawn).
+
+**Title bar**:
+The part above the rows that holds the table's title and result count, and the
+buttons that belong with them.
+_Avoid_: header, heading (the heading row is the table's column headings).
+
 **Pager**:
 The row under the table that moves between pages: the range shown and numbered
 pages on a wide screen, and Previous, a page picker and Next on a phone. Drawn

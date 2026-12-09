@@ -452,10 +452,73 @@ usual way to say it.
 | Component | Takes | Draws |
 | --- | --- | --- |
 | `c-mvp-tables.django-table` | `table`, `class`, `label`, `role` (default `region`) | The scrollable region around a django-tables2 table, with its heading and footer rows pinned. A table with no rows draws django-mvp's empty state in its body, from `empty_state`, `refinements`, `clear_refinements_url`, `directory`, `create_form` and `model_info`, read from the page when not passed |
+| `c-mvp-tables.table` | `table`, `height`, `label`, `id`, `class`; the default slot holds the parts | A table and the parts declared inside it. It draws the table's shape and no surface of its own, so a card, a dialog or the page itself gives it one |
 | `c-mvp-tables.toolbar` | slots `heading`, `title`, `actions`, `controls`, `note` and the default slot; `heading_above`, `storage_key`, `class` | The band above a full-page table: a bar that always shows and a panel under it that a button opens and closes |
 
 Give `c-mvp-tables.django-table` a distinct `label` on any page with more than
 one table.
+
+### The table component
+
+`c-mvp-tables.table` places a table on any page, in a card or in a dialog,
+without the table page's view. It takes the django-tables2 `Table` and draws the
+rows in a region that scrolls on its own, with the heading and footer rows
+pinned. Anything declared inside the tag is a part of the table. The component
+draws the parts that belong above the rows first, then the rows, then the parts
+that belong below them, whatever order they were written in. With nothing
+declared inside it, it draws only the rows.
+
+```html
+<c-mvp-tables.table :table="table" label="Products" />
+```
+
+| Attribute | Use |
+| --- | --- |
+| `table` | The table to draw. Required |
+| `height` | A fixed height, such as `32rem`. The rows scroll inside it. Left out, the table is as tall as its rows, or as tall as the card or dialog that holds it |
+| `label` | The accessible name of the scrolling region. Give each table on a page its own |
+| `id` | The id of the table's layout. Generated, and unique on the page, when not given |
+| `class` | Extra classes on the component's root element |
+
+#### Where it goes
+
+The component draws no background, border or shadow of its own. Whatever holds
+it gives it its surface:
+
+- In a `<c-card>`, it is a card.
+- In an empty `<c-modal>`, it is a dialog, and fills it.
+- Directly on a page, it sits on the page's own ground.
+
+The cells that stick while the rows scroll need an opaque ground, which is the
+one stylesheet variable the component reads. `--mvp-table-surface` is the page's
+colour by default, and the card colour inside a card or a dialog. A host that
+puts the table on another surface sets the variable on that surface:
+
+```css
+.my-panel {
+  --mvp-table-surface: var(--color-base-300);
+}
+```
+
+#### Reading the page
+
+A part fills itself from the values the page already carries (the title, the
+filterset, the page of rows), and each value can be given on the part's own tag
+instead. A part never fails because a value is missing. It draws nothing, or
+less, so a part works on a page that has no django-mvp page context at all.
+With Cotton's context isolation on, a part reads nothing from the page, and the
+values to pass are the ones on its tag.
+
+#### One table on a page filters
+
+Searching and filtering act on the page's own filterset, so one table on a page
+is filtered by it. A second table on the same page shows its rows and pages
+without filters of its own.
+
+#### Parts outside the component
+
+The component is what arranges the parts and gives each its place round the
+rows. A part placed outside it is not supported.
 
 The template pack is `django_tables2/bootstrap5-mvp.html`. `table_view.html`
 uses it already. To draw a table of your own with it, name it on the table or

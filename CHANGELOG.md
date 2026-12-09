@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `c-mvp-tables.table` places a table on any page, in a card or in a dialog. It
+  draws the rows in a region that scrolls on its own and arranges the parts
+  declared inside it round them, whatever order they were written in.
+- `--mvp-table-surface` sets the ground the table's pinned cells sit on.
+
 ## [v0.1.4] - 2026-12-09
 
 ### Changed
