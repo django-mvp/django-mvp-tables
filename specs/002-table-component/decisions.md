@@ -95,3 +95,16 @@ are compared with the prototype before the merge. Without a page of its own the 
 screen to compare. The page is the prototype's, so nothing is designed for it. Its source panels
 use django-mvp's `{% show_code %}`, which renders on `main`'s dependencies with no new dependency
 (checked, `research.md`).
+
+## D10 — Nested markers: toggles, the toolbar's form and the panel's form
+
+**Open:** the marker contract names the four parts and the two kinds of panel, but `table_parts`
+also has to find a Filters toggle inside a part, tell whether the toolbar drew a form, and drop the
+panel's form.
+**Chosen:** a part nests a pair of markers inside its own: `toggle-title-bar` and `toggle-toolbar`
+round each Filters toggle, `toolbar-form` round the toolbar's form, and `panel-form-open` and
+`panel-form-close` round the filter panel's opening and closing form tags (so dropping the form
+keeps the fields). `table_parts` returns `head` and `tail`, which the component draws either side
+of the rows.
+**Why:** each rule needs to find its target without reading the markup a part draws, and the
+panel's fields have to survive when only its form goes.
