@@ -3,9 +3,14 @@
 Loaded as ``{% load mvp_tables %}``.
 """
 
+import re
+from typing import NamedTuple
+
 from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
+from django.utils.html import conditional_escape, format_html
+from django.utils.safestring import SafeString
 from django_tables2.utils import Accessor
 from mvp.config import MVP_CONFIG
 
@@ -152,3 +157,128 @@ def row_header_columns(table):
             f"{verb} no column of the table. Its columns are: {columns}."
         )
     return names
+
+
+#: Each part of a table component wraps what it draws between a pair of
+#: comments, ``<!--mvp-table:NAME-->`` and ``<!--/mvp-table-->``. A part
+#: nested inside another (a Filters toggle, a form) is a pair inside the pair.
+MARKER = re.compile(r"<!--mvp-table:([a-z-]+)-->|<!--/mvp-table-->")
+
+#: The parts drawn before the rows, in the order they are drawn.
+HEAD_PARTS = ("title-bar", "toolbar")
+
+#: The parts drawn after the rows, in the order they are drawn.
+TAIL_PARTS = ("filter-panel", "pager")
+
+TOGGLE = re.compile(
+    r"<!--mvp-table:toggle-(?:title-bar|toolbar)-->.*?<!--/mvp-table-->", re.DOTALL
+)
+PANEL_FORM = re.compile(
+    r"<!--mvp-table:panel-form-(?:open|close)-->.*?<!--/mvp-table-->", re.DOTALL
+)
+
+
+class TableParts(NamedTuple):
+    """The markup that goes before a table's rows and the markup after them."""
+
+    head: SafeString
+    tail: SafeString
+
+
+def split_parts(text):
+    """Return ``(name, markup)`` pairs for the top level of ``text``.
+
+    Markup outside any marker is named ``""``. A part keeps the markers of
+    the parts nested inside it. A closing marker with nothing open is text.
+    """
+    pieces = []
+    depth = 0
+    start = 0
+    name = ""
+    cursor = 0
+    for found in MARKER.finditer(text):
+        opening = found.group(1)
+        if opening is None and depth == 0:
+            continue
+        if depth == 0 and opening:
+            if text[cursor : found.start()]:
+                pieces.append(("", text[cursor : found.start()]))
+            name = opening
+            start = found.end()
+            depth = 1
+        elif opening:
+            depth += 1
+        else:
+            depth -= 1
+            if depth == 0:
+                pieces.append((name, text[start : found.start()]))
+                cursor = found.end()
+    if text[cursor:]:
+        pieces.append(("", text[cursor:]))
+    return pieces
+
+
+@register.filter
+def table_parts(slot):
+    """Arrange a table component's rendered slot round the rows.
+
+    Returns ``head`` (stray markup in the order written, then the title bar,
+    then the toolbar) and ``tail`` (the filter panel, then the pager), whatever
+    order the parts were written in, so the document order, and with it the
+    Tab order, never depends on it.
+
+    A declared filter panel replaces the one the toolbar adds. One Filters
+    toggle survives: the toolbar's, else the title bar's, and none when there
+    is no filter panel. A filter panel's own form is dropped when the toolbar
+    drew one. The input is escaped unless it is already safe, and the result
+    is safe markup with every marker removed.
+    """
+    pieces = split_parts(str(conditional_escape(slot)))
+    named = {}
+    stray = []
+    for name, markup in pieces:
+        if name:
+            named.setdefault(name, []).append(markup)
+        else:
+            stray.append(markup)
+
+    if "filter-panel" in named:
+        named.pop("filter-panel-auto", None)
+    else:
+        named["filter-panel"] = named.pop("filter-panel-auto", [])
+
+    toolbar = "".join(named.get("toolbar", []))
+    has_panel = bool(named["filter-panel"])
+    drops_toggle = None
+    if not has_panel:
+        drops_toggle = TOGGLE
+    elif "<!--mvp-table:toggle-toolbar-->" in toolbar:
+        drops_toggle = re.compile(
+            r"<!--mvp-table:toggle-title-bar-->.*?<!--/mvp-table-->", re.DOTALL
+        )
+    if "<!--mvp-table:toolbar-form-->" in toolbar:
+        named["filter-panel"] = [PANEL_FORM.sub("", m) for m in named["filter-panel"]]
+
+    def assemble(order):
+        markup = "".join("".join(named.get(name, [])) for name in order)
+        if drops_toggle:
+            markup = drops_toggle.sub("", markup)
+        return MARKER.sub("", markup)
+
+    head = MARKER.sub("", "".join(stray)) + assemble(HEAD_PARTS)
+    return TableParts(SafeString(head), SafeString(assemble(TAIL_PARTS)))
+
+
+@register.simple_tag
+def region_swap(region_id):
+    """Return the attributes that swap one region of the page, or nothing.
+
+    A part that updates the table in place carries these, so a search, a sort
+    or a page change replaces the region ``region_id`` names and nothing else.
+    """
+    if not region_id:
+        return ""
+    return format_html(
+        'hx-boost="true" hx-target="#{0}" hx-select="#{0}" hx-swap="outerHTML"',
+        region_id,
+    )

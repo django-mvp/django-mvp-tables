@@ -19,6 +19,11 @@ urlpatterns = [
         views.ColumnBehaviourTableView.as_view(),
         name="table-column-behaviour",
     ),
+    path(
+        "table/multiple/",
+        views.MultipleTablesView.as_view(),
+        name="table-multiple",
+    ),
     path("products/create/", views.ProductCreateView.as_view(), name="product-create"),
     path(
         "products/<int:pk>/edit/",
