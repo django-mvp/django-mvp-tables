@@ -3,10 +3,15 @@
 # Everything in the demo fails quietly: an unresolvable component renders empty
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
+import re
+
 import pytest
 from django.conf import settings
 from django.shortcuts import resolve_url
 from django.urls import reverse
+
+from demo.tables import ProductTable
+from tests.factories import CategoryFactory, ProductFactory
 
 # The address a page guarded by LoginRequiredMixin sends an anonymous visitor to.
 SIGN_IN_URL = resolve_url(settings.LOGIN_URL)
@@ -57,3 +62,56 @@ class TestOverviewPageInABrowser:
         page.goto(live_server.url + reverse("overview"))
 
         assert errors == []
+
+
+FLEET_ACCOUNTS = (
+    {"is_staff": False, "is_superuser": False},
+    {"is_staff": True, "is_superuser": False},
+    {"is_staff": True, "is_superuser": True},
+)
+
+
+@pytest.fixture(params=FLEET_ACCOUNTS, ids=["regular", "staff", "super"])
+def multiple_response(request, client, django_user_model):
+    """The multiple-tables page, fetched as each of the three kinds of account."""
+    for name in ("Kitchen", "Garden"):
+        category = CategoryFactory(name=name)
+        ProductFactory.create_batch(3, category=category, is_featured=True)
+    ProductFactory.create_batch(8)
+    user = django_user_model.objects.create_user(
+        username="fleet@example.com", password="password", **request.param
+    )
+    client.force_login(user)
+    return client.get(reverse("table-multiple"))
+
+
+@pytest.fixture
+def multiple_page(multiple_response) -> str:
+    return multiple_response.content.decode()
+
+
+@pytest.mark.django_db
+class TestMultipleTablesPage:
+    def test_it_responds_to_every_account(self, multiple_response) -> None:
+        assert multiple_response.status_code == 200
+
+    def test_the_view_hands_six_tables_to_the_page(self, multiple_response) -> None:
+        names = ("low_stock", "recent", "featured", "catalogue", "kitchen", "garden")
+        tables = [multiple_response.context[name] for name in names]
+        assert all(isinstance(table, ProductTable) for table in tables)
+        assert len({table.prefix for table in tables}) == 6
+
+    def test_every_table_is_drawn(self, multiple_page: str) -> None:
+        # Each example is drawn live and its source is shown escaped, so only a
+        # live table is an element. Several examples place the same table.
+        assert multiple_page.count("<table") >= 6
+
+    def test_the_sidebar_links_it(self, multiple_page: str) -> None:
+        sidebar = multiple_page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</ul>", 1)[0]
+        assert f'href="{reverse("table-multiple")}"' in sidebar
+
+    def test_no_id_repeats(self, multiple_page: str) -> None:
+        ids = re.findall(r'\sid="([^"]+)"', multiple_page)
+        repeated = sorted({found for found in ids if ids.count(found) > 1})
+        assert repeated == []

@@ -2,6 +2,7 @@
 
 # MVPTemplateView, not TemplateView: it supplies the page title, subtitle and
 # breadcrumbs the application shell draws around the content.
+from django_tables2 import RequestConfig
 from mvp.views import MVPCreateView, MVPTemplateView, MVPUpdateView
 
 from demo.filters import ProductFilter
@@ -91,6 +92,61 @@ class ColumnBehaviourTableView(MVPTableView):
     table_class = ColumnBehaviourTable
     paginate_by = 25
     page_title = "Column behaviour"
+
+
+#: The columns the multiple-tables page shows, so each table fits beside another.
+SHORT_COLUMNS = ("name", "sku", "category", "stock", "status")
+
+
+class MultipleTablesView(MVPTemplateView):
+    """Several tables on one page, each placed with the table component.
+
+    The view builds the tables and hands them to the template by name. It is
+    a plain template view: the components need no table view behind them.
+    """
+
+    template_name = "demo/multiple.html"
+    page_title = "Multiple tables"
+    page_lead = (
+        "A view builds as many tables as it likes and hands them to the template. "
+        "The table component then places each one in a card, a dialog or straight "
+        "on the page."
+    )
+    breadcrumbs = [{"text": "Multiple tables"}]
+
+    def short_table(self, queryset, prefix, per_page=None):
+        """Build a product table of five columns, paged when ``per_page`` is given."""
+        exclude = [c for c in ProductTable.base_columns if c not in SHORT_COLUMNS]
+        table = ProductTable(queryset, prefix=prefix, exclude=exclude)
+        RequestConfig(
+            self.request, paginate={"per_page": per_page} if per_page else False
+        ).configure(table)
+        return table
+
+    def get_context_data(self, **kwargs):
+        """Build the tables the page's examples place."""
+        context = super().get_context_data(**kwargs)
+        products = Product.objects.order_by("stock")
+        context["low_stock"] = self.short_table(
+            products.filter(pk__in=list(products.values_list("pk", flat=True)[:8])),
+            "low-",
+        )
+        context["recent"] = self.short_table(
+            Product.objects.order_by("-pk"), "new-", per_page=5
+        )
+        context["featured"] = self.short_table(
+            products.filter(is_featured=True), "feat-"
+        )
+        context["catalogue"] = self.short_table(
+            Product.objects.order_by("name"), "all-"
+        )
+        context["kitchen"] = self.short_table(
+            products.filter(category__name="Kitchen"), "kit-"
+        )
+        context["garden"] = self.short_table(
+            products.filter(category__name="Garden"), "gar-"
+        )
+        return context
 
 
 class ProductCreateView(MVPCreateView):
