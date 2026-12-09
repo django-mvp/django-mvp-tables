@@ -10,7 +10,7 @@ sources.
 | Assumption | Result |
 |---|---|
 | The component renders a django-tables2 table with nothing declared inside it, and draws no part | Holds |
-| A `c-vars` name with no default falls back to the page's context (bare pager reads `page_obj`) | Holds |
+| A `c-vars` name with no default falls back to the page's context (bare pager reads `page_obj`) | Holds with Cotton's context isolation off. With it on, nothing is read from the page |
 | A pager with no `page_obj` draws nothing | Holds |
 | The pager's `param` names the page parameter (`new-page=2` in the links) | Holds |
 | `height` reaches the layout | Holds |

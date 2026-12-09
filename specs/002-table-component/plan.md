@@ -88,21 +88,32 @@ Ported from the prototype: a `<c-layout view="hHh lpR fFf" container>` inside a 
 scrolling region `<c-mvp-tables.django-table>` in `<c-layout.page>`. Two changes:
 
 1. **Arrangement.** The slot, a string already rendered, goes through the `table_parts` filter, which
-   returns the parts that belong before the rows (title bar, toolbar) and the parts that belong
-   after them (filter panel, pager). The component draws head, the page area, then tail. The
+   returns the parts that belong before the rows and the parts that belong after them. The component draws head, the page area, then tail. The
    written order of the parts never reaches the document order (FR-002, FR-023).
 2. **One Filters toggle.** The filter keeps exactly one toggle: the toolbar's if the toolbar drew
    one, else the title bar's, and none when no filter panel was drawn (FR-017).
 
 ### The marker contract
 
-A part wraps what it draws in a pair of HTML comments: `<!--mvp-table:head-->…<!--/mvp-table-->`
-or `<!--mvp-table:tail-->…<!--/mvp-table-->`. The toggle inside a part is wrapped in
-`<!--mvp-table:toggle-title-->` or `<!--mvp-table:toggle-toolbar-->` (same closing marker). The
-filter's job is a string split, with no HTML parsing: the markers never nest, apart from the
-toggle inside a part, which is handled first. Markup outside any marker (a stray element written in
-the component's body) stays in head, in the order written. The filter returns safe strings and
-leaves the markers in place for the browser to ignore.
+Each part wraps what it draws in its own pair of HTML comments, `<!--mvp-table:title-bar-->`,
+`<!--mvp-table:toolbar-->`, `<!--mvp-table:filter-panel-->` and `<!--mvp-table:pager-->`, closed by
+`<!--/mvp-table-->`. A part writes its marker only when it draws something. The toolbar closes its
+own marker before it draws the filter panel it adds, which it marks `filter-panel-auto`. The toggle
+inside a part is wrapped in `toggle-title-bar` or `toggle-toolbar`.
+
+`table_parts` splits the rendered slot on the markers and returns, in a fixed order, the markup
+before the rows (stray markup in the order written, then title bar, then toolbar) and after the
+rows (filter panel, then pager), whatever order the parts were written in (FR-002, FR-023). Rules:
+
+- A declared filter panel replaces the one the toolbar adds: the `filter-panel-auto` part is dropped
+  when a `filter-panel` part exists, so no field id repeats (scenario 14).
+- One Filters toggle survives: the toolbar's, else the title bar's, and none when neither a
+  `filter-panel` nor a `filter-panel-auto` part exists (FR-017). The title bar's toggle carries the
+  same applied-count badge as the toolbar's.
+- A filter panel declared with no toolbar form draws its own `<form id="filterForm">` (carrying
+  the sort input and the region-swap attributes) so its Apply submits. When the toolbar drew a
+  form, the filter drops the panel's form.
+- The filter conditionally escapes its input before splitting and returns safe markup.
 
 ### Parts fill themselves from the page (shared piece 1)
 
@@ -118,6 +129,21 @@ heading (FR-007, D6). The rule is written once in the README ("Reading the page"
 hx-select="#id" hx-swap="outerHTML"` and nothing for an empty id. Used on the toolbar's form, a
 wrapper round the filters applied, the pager's own row when it draws django-mvp's pager, and a
 wrapper round Clear. `hx-select-oob` is not carried (research).
+
+### Context isolation
+
+With Cotton's context isolation on, a part reads nothing from the page and draws nothing for a
+value that is not passed on its tag. The README says so and shows the values to pass, as it does for
+the table area's empty state. The toolbar's own filter panel is then not drawn.
+
+### A page that filters
+
+A test template under `tests/templates/tests/` extends `table_view.html`, empties the page's
+toolbar and side blocks and places `<c-mvp-tables.table>` with a bare title bar, toolbar and pager
+inside the list region. The existing test table view serves it. It shows scenarios 4 and 6 with
+real context. The README names the two blocks to empty and says the component sits inside the list
+region on a list or table view page, and that a filter panel needs a title bar or a toolbar. The
+create action's ids make one title bar per page the supported number.
 
 ### Pager (D7)
 
@@ -146,13 +172,13 @@ title bar's toggle when a toolbar exists is dropped (one toggle is drawn).
 Per the repository's quality bar (`CONSTITUTION.md`, "Quality bar"): every public API change updates
 the README and the CHANGELOG in the same pull request. This is a new public API, so:
 
-- **README**: a section "The table component" under "## Components": one example for each part
+- **README** (the two template tags are internal helpers of the parts, not documented as public API): a section "The table component" under "## Components": one example for each part
   (component, title bar, toolbar, filter panel, pager) with its attributes and slots, the card,
   dialog and page placements, "Reading the page" (the rule parts follow), the one-stylesheet-variable
   surface, one table per page filters (D2), and a note that a part outside the component is
   unsupported. The Components table gains the five rows.
 - **CHANGELOG**: under `## [Unreleased]` a `### Added` entry naming the component, its four parts,
-  `--mvp-table-surface`, and the `mvp_tables` tags `table_parts` and `region_swap`. No version
+  `--mvp-table-surface`, and the `mvp_tables` tags No version
   heading. The release does not move it.
 - **CONTEXT.md**: the terms Table component, Part, Title bar, Toolbar and Filter panel (django-mvp's
   meaning for the last two), so issues and tests use one vocabulary.
