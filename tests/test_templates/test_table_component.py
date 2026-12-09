@@ -11,6 +11,7 @@ import re
 import django_tables2 as tables
 import pytest
 from django import forms
+from django.core.paginator import Paginator
 from django.test import RequestFactory
 
 from tests.test_templatetags.test_mvp_tables import marked
@@ -30,7 +31,7 @@ def render(render):
     request = RequestFactory().get("/products/")
 
     def render_with_request(source, **context):
-        return render(source, request=request, **context)
+        return render(source, **{"request": request, **context})
 
     return render_with_request
 
@@ -144,6 +145,23 @@ class TestTableComponent:
         )
 
         assert html.index("NOTE") < html.index("Anvil")
+
+    def test_parts_written_in_any_order_draw_in_the_same_document_order(self, render):
+        names = ("title-bar", "toolbar", "filter-panel", "pager")
+        orders = (names, names[::-1], names[1:] + names[:1])
+        drawn = []
+        for order in orders:
+            slot = "".join(marked(name, name.upper()) for name in order)
+            html = render(
+                f"<c-mvp-tables.table :table='table'>{slot}</c-mvp-tables.table>",
+                table=plain_table(),
+            )
+            drawn.append(
+                re.findall(r"TITLE-BAR|TOOLBAR|FILTER-PANEL|PAGER|Anvil", html)
+            )
+
+        assert drawn[0] == drawn[1] == drawn[2]
+        assert len(drawn[0]) == 5
 
     def test_the_markers_do_not_reach_the_page(self, render):
         slot = marked("title-bar", "TITLEBAR")
@@ -534,3 +552,65 @@ class TestFilterPanel:
 
         assert drawer != beside
         assert "xl" in beside
+
+
+def page_of(count, per_page=2, number=1):
+    return Paginator(list(range(count)), per_page).page(number)
+
+
+class TestPager:
+    def render_pager(self, render, pager="<c-mvp-tables.table.pager />", **context):
+        return render(table_with(pager), table=plain_table(), **context)
+
+    def test_a_pager_is_drawn_under_the_rows_for_more_than_one_page(self, render):
+        html = self.render_pager(render, page_obj=page_of(6))
+
+        assert "mvp-table-pager" in html
+        assert html.index("Anvil") < html.index("mvp-table-pager")
+
+    @pytest.mark.parametrize("pages", [1, 0])
+    def test_a_single_page_or_none_draws_nothing(self, render, pages):
+        html = self.render_pager(render, page_obj=page_of(pages))
+
+        assert "mvp-table-pager" not in html
+        assert "<footer" not in html
+
+    def test_unpaged_rows_draw_nothing(self, render):
+        html = self.render_pager(render)
+
+        assert "mvp-table-pager" not in html
+        assert "<footer" not in html
+
+    def test_the_links_keep_the_other_query_parameters(self, render):
+        request = RequestFactory().get("/products/?q=anvil&new-page=2")
+        html = render(
+            table_with("<c-mvp-tables.table.pager param='new-page' />"),
+            table=plain_table(),
+            request=request,
+            page_obj=page_of(6, number=2),
+        )
+
+        assert "new-page=3" in html
+        assert "q=anvil" in html
+
+    def test_the_default_slot_replaces_the_pager(self, render):
+        html = self.render_pager(
+            render,
+            "<c-mvp-tables.table.pager><nav>OWN</nav></c-mvp-tables.table.pager>",
+            page_obj=page_of(6),
+        )
+
+        assert "OWN" in html
+        assert "mvp-list-footer" not in html
+
+    def test_the_region_attributes_come_with_a_region(self, render):
+        html = self.render_pager(
+            render, page_obj=page_of(6), list_region_id="products-list"
+        )
+
+        assert 'hx-select="#products-list"' in html
+
+    def test_no_region_attributes_without_a_region(self, render):
+        html = self.render_pager(render, page_obj=page_of(6))
+
+        assert "hx-select" not in html
