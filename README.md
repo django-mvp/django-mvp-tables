@@ -456,6 +456,7 @@ usual way to say it.
 | `c-mvp-tables.table.title-bar` | `title`, `icon`, `class`, `result_count`, `directory`, `create_form`, `create_modal_title`; slots `badges`, `actions` and the default slot | The table's title, its row count and django-mvp's Add action. Without a `title` it reads the page's. Declared inside `c-mvp-tables.table` |
 | `c-mvp-tables.table.toolbar` | `filter`, `search`, `class`; slot `actions` | The search, the toolbar filters, the filters applied and the Filters toggle, from the page's filterset. It adds the filter panel. With nothing to show it draws nothing |
 | `c-mvp-tables.table.filter-panel` | `as`, `breakpoint`, `title`, `class`; slot `footer` and the default slot | The filterset's other fields with Apply and Clear, as a drawer or beside the rows. With no fields it draws nothing |
+| `c-mvp-tables.table.pager` | `page_obj`, `param`, `class`; the default slot | The range shown and the way to the other pages, under the rows. With one page, no page or unpaged rows it draws nothing, not even an empty row |
 | `c-mvp-tables.toolbar` | slots `heading`, `title`, `actions`, `controls`, `note` and the default slot; `heading_above`, `storage_key`, `class` | The band above a full-page table: a bar that always shows and a panel under it that a button opens and closes |
 
 Give `c-mvp-tables.django-table` a distinct `label` on any page with more than
@@ -583,6 +584,30 @@ without a toolbar form submits through a form of its own.
 | `class` | Extra classes on the panel |
 | default slot | Your own fields, in place of the filterset's |
 | `footer` slot | Your own foot, in place of Apply and Clear |
+
+#### The pager
+
+`c-mvp-tables.table.pager` draws django-mvp's pager under the rows: the range
+shown and the numbered pages. Bare, it reads the page of rows from the page's
+`page_obj`. It draws nothing at all when the rows fit on one page or aren't
+paged, so a short table has no stray line under it.
+
+```html
+<c-mvp-tables.table :table="table">
+  <c-mvp-tables.table.pager param="new-page" />
+</c-mvp-tables.table>
+```
+
+A table built with a prefix pages with its own query parameter, such as
+`new-page`. The links carry that parameter and keep every other one in the
+address.
+
+| Attribute or slot | Use |
+| --- | --- |
+| `page_obj` | The page of rows. The page's when not given |
+| `param` | The query parameter that carries the page number. Defaults to `page` |
+| `class` | Extra classes on the pager's row |
+| default slot | Your own pager, in place of django-mvp's |
 
 #### On a list page
 
