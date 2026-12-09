@@ -73,7 +73,7 @@ SECTIONS = (
         ),
     ),
 )
-OPTIONS = tuple(option for _title, options in SECTIONS for option in options)
+OPTIONS = tuple(option for section in SECTIONS for option in section[1])
 #: The columns the "Five" choice keeps.
 FEW_COLUMNS = ("name", "sku", "category", "price", "status")
 SESSION_KEY = "table_demo_config"
@@ -82,7 +82,14 @@ SHORT_COLUMNS = ("name", "sku", "category", "stock", "status")
 
 
 def exclude_except(keep):
-    """Return the names of every product column not in ``keep``."""
+    """List the product columns to leave out of a table.
+
+    Args:
+        keep: The names of the columns the table shows.
+
+    Returns:
+        The name of every other column of ``ProductTable``.
+    """
     return [name for name in ProductTable.base_columns if name not in keep]
 
 
@@ -122,7 +129,7 @@ class TableDemoView(MVPTableView):
         return super().get(request, *args, **kwargs)
 
     def is_region_request(self):
-        """Answer the Configure form, which swaps the page's content, with the content alone."""
+        """Answer the Configure form, which swaps the page's content, with that alone."""
         # htmx sends the target's id and <main> has none, so the form says so itself.
         return "X-Table-Demo" in self.request.headers or super().is_region_request()
 
@@ -131,8 +138,12 @@ class TableDemoView(MVPTableView):
         """Return the chosen value of every option, the default where none is."""
         stored = self.request.session.get(SESSION_KEY, {})
         return {
-            name: stored[name] if stored.get(name) in dict(choices) else choices[0][0]
-            for name, _label, _kind, choices in OPTIONS
+            option[0]: (
+                stored[option[0]]
+                if stored.get(option[0]) in dict(option[3])
+                else option[3][0][0]
+            )
+            for option in OPTIONS
         }
 
     @property
@@ -233,7 +244,8 @@ class MultipleTablesView(MVPTemplateView):
     page_title = "Multiple tables"
     page_lead = (
         "A view builds as many tables as it likes and hands them to the template. "
-        "The table component then places each one in a card, a dialog or straight on the page."
+        "The table component then places each one in a card, a dialog or straight "
+        "on the page."
     )
     breadcrumbs = [{"text": "Multiple tables"}]
 

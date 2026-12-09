@@ -34,15 +34,21 @@ class TestSignIn:
 
 
 @pytest.fixture
-def table_demo_page(client, django_user_model) -> str:
-    """The single-table demo page, fetched signed in."""
-    ProductFactory.create_batch(3)
+def signed_in_client(client, django_user_model):
+    """The test client, signed in as the standard user."""
     client.force_login(
         django_user_model.objects.create_user(
             username="regular.user@example.com", password="password"
         )
     )
-    return client.get(reverse("djangotables2")).content.decode()
+    return client
+
+
+@pytest.fixture
+def table_demo_page(signed_in_client) -> str:
+    """The single-table demo page, fetched signed in."""
+    ProductFactory.create_batch(3)
+    return signed_in_client.get(reverse("djangotables2")).content.decode()
 
 
 @pytest.mark.django_db
@@ -58,14 +64,9 @@ class TestTableDemoPage:
             assert f'href="{reverse(name)}"' in sidebar
 
     def test_a_choice_is_kept_in_the_session_and_reset_clears_it(
-        self, client, django_user_model
+        self, signed_in_client
     ) -> None:
-        client.force_login(
-            django_user_model.objects.create_user(
-                username="regular.user@example.com", password="password"
-            )
-        )
-
+        client = signed_in_client
         client.get(reverse("djangotables2"), {"fit": "content"})
         kept = client.get(reverse("djangotables2")).context["table_fit"]
         client.get(reverse("djangotables2"), {"reset": "1"})
@@ -74,14 +75,9 @@ class TestTableDemoPage:
         assert (kept, reset) == ("content", "screen")
 
     def test_a_configure_request_from_htmx_is_answered_with_the_page_itself(
-        self, client, django_user_model
+        self, signed_in_client
     ) -> None:
-        client.force_login(
-            django_user_model.objects.create_user(
-                username="regular.user@example.com", password="password"
-            )
-        )
-
+        client = signed_in_client
         response = client.get(
             reverse("djangotables2"),
             {"rows": "none"},

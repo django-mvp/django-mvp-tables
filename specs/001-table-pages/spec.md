@@ -62,9 +62,9 @@ template block the developer can empty or replace on its own.
     columns' body cells are `<th scope="row">` keeping the column's `td` attributes, and the footer
     cell under each is a row header too. Naming a column the table lacks raises
     `ImproperlyConfigured` at render.
-11. **Given** a template extending `table_view.html` that overrides `page.actions` with its own
-    button and `{{ block.super }}`, **When** the page renders, **Then** the view's actions and the
-    add button are drawn where `block.super` is placed.
+11. **Given** a template extending `table_view.html` that overrides `page.toolbar` with a toolbar
+    whose `actions` slot holds a button, **When** the page renders, **Then** the button is drawn in
+    the toolbar before the Filters button and the add button stays in the title bar.
 
 ### US-2 — A user works through a long table
 

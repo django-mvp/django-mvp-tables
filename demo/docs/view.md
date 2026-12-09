@@ -47,7 +47,6 @@ class ProductTableView(MVPTableView):
 |---|---|
 | `table_class`, `model` or `queryset` | the header row, the body and the footer row |
 | `page_title` | the page's title and the title bar's title |
-| `page_eyebrow`, `page_lead` | the page's title area, above the card |
 | `filterset_class` | the toolbar and the filter panel. No filterset, no filters and no filter panel. |
 | `toolbar_filters` | which filters sit in the toolbar. The rest go in the filter panel. |
 | `table_filters_as` | the filter panel as a `drawer` (the default) or `beside` the rows on a wide screen |
@@ -62,8 +61,8 @@ Two page templates draw the same table. Only what it sits in changes.
 
 | Template | Looks like | Choose it with |
 |---|---|---|
-| `table_view.html` | django-mvp's standard page: eyebrow, title and lead, then the table in a card. The **Table view** demo page. | the default |
-| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. Choose **Filling the page** in the demo's Configure form. | `template_name = "table_view_fill.html"` |
+| `table_view.html` | django-mvp's standard page: the table in a card, with the page's title in the card's title bar. The **Single table view** demo page. | the default |
+| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. Choose **Fills the page** for the Surface in the demo's Configure form. | `template_name = "table_view_fill.html"` |
 
 ## Using the components
 
@@ -101,4 +100,4 @@ Then override the blocks you want to change:
 {% block page.title_bar %}{% endblock %}
 ```
 
-The **Custom toolbar** demo page is built this way.
+In the **Single table view** demo page, the Configure form's Parts section turns each part off and on this way.

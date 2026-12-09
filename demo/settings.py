@@ -136,7 +136,6 @@ EASY_ICONS = {
         "config": {"tag": "i"},
         "packs": ["mvp.utils.BS5_ICONS"],
         "icons": {
-            "overview": "bi bi-house",
             "export": "bi bi-box-arrow-up",
         },
     },

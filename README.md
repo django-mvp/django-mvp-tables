@@ -261,8 +261,9 @@ imports the module holding it, naming the class in the message.
 A search or a filter keeps the order a column heading chose. The filter form
 carries it, under the table's own sort parameter (`sort`, or the table's
 prefix and `sort`), and the view publishes it to the page as `table_sort`,
-`""` when no heading has been chosen. A project that overrides `page.filters`
-with a form of its own keeps the order the same way:
+`""` when no heading has been chosen. The toolbar's form already carries it. A
+project that replaces `page.toolbar` with a form of its own keeps the order the
+same way:
 
 ```django
 {% if table_sort %}
