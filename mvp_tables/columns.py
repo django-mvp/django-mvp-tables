@@ -9,6 +9,7 @@ PROTOTYPE: written to be looked at, not merged. See PROTOTYPE.md.
 """
 
 from django.utils.html import format_html, format_html_join
+from django.utils.text import slugify
 from django_tables2 import columns
 from django_tables2.columns.base import LinkTransform
 from django_tables2.utils import call_with_appropriate
@@ -59,6 +60,20 @@ def _raw(bound_column, record, value):
         return value
 
 
+def value_class(bound_column, raw):
+    """A class naming the column and the stored value, for a project's own CSS.
+
+    ``mvp-status-in-review`` for the value ``"in_review"`` of a column named
+    ``status``. Prefixed so it can never meet a daisyUI or Tailwind class, and
+    carrying the column's name so ``"open"`` in two columns stays two classes.
+    """
+    if raw is None or raw == "":
+        return ""
+    column = slugify(bound_column.name).replace("_", "-")
+    value = slugify(str(raw)).replace("_", "-")
+    return f"mvp-{column}-{value}" if value else ""
+
+
 def badge_classes(variant=None, style="soft", size="sm"):
     """The class list for one daisyUI badge, the same one ``<c-badge>`` draws."""
     classes = ["badge", f"badge-{size}" if size else ""]
@@ -69,9 +84,9 @@ def badge_classes(variant=None, style="soft", size="sm"):
     return " ".join(c for c in classes if c)
 
 
-def _badge(text, *, variant=None, style="soft", size="sm", color=None, href=None, icon=None):
+def _badge(text, *, variant=None, style="soft", size="sm", color=None, href=None, icon=None, extra=""):
     """One badge: a link when it has an address, a span when it does not."""
-    css = badge_classes(None if color else variant, style, size)
+    css = f"{badge_classes(None if color else variant, style, size)} {extra}".strip()
     style_attr = f"--badge-color: {color}" if color else ""
     inner = (
         format_html("{}<span>{}</span>", render_icon(icon, **{"aria-hidden": "true"}), text)
@@ -144,6 +159,8 @@ class IconColumn(columns.Column):
             label = value if value not in (None, "", True, False) else bound_column.header
         variant = _pick(self.variant, raw, ctx)
         css = f"mvp-icon-cell mvp-icon-cell-{self.size}"
+        if self.icon is None:
+            css = f"{css} {value_class(bound_column, raw)}".strip()
         if variant:
             css += f" text-{variant}"
         return format_html(
@@ -205,6 +222,7 @@ class ChoiceBadgeColumn(columns.Column):
             style=self.style,
             size=self.size,
             icon=_pick(self.icons, raw, ctx),
+            extra=value_class(bound_column, raw),
         )
 
     def value(self, value):
@@ -313,4 +331,4 @@ class BadgesColumn(columns.ManyToManyColumn):
         return ", ".join(str(self.transform(i)) for i in self.filter(value))
 
 
-__all__ = ["BadgesColumn", "ChoiceBadgeColumn", "IconColumn", "badge_classes"]
+__all__ = ["BadgesColumn", "ChoiceBadgeColumn", "IconColumn", "badge_classes", "value_class"]

@@ -23,9 +23,9 @@ specified and planned from. Its look (the column markup, `tables.css` rules and
   (GOV.UK Tag). Unmapped values are neutral, and the soft style is the default.
 - **Related items in a dense list show the first few, then "+N"** (GitHub labels, Linear, Airtable
   multi-select). The row stays one line tall, and the rest are one press away.
-- **Alignment.** Matt Ström-Awn's *Design better data tables* advises against centred text in
-  tables. Centred is what was asked for the choice badges, so it is the default. `align="start"`
-  is there for the other view.
+- **Alignment.** Text in a table reads best aligned to its start (Matt Ström-Awn, *Design better
+  data tables*). A single badge is a fixed token, closer to an icon than to text, so choice badges
+  are centred like icons. `align="start"` is there for a table that wants them lined up with text.
 
 ## What was built
 
@@ -38,6 +38,11 @@ Each is a django-tables2 column subclass and takes every `Column` argument.
 | `IconColumn` | An icon named through django-easy-icons, centred and as narrow as the icon. `linkify` makes the icon the link. | `icon` (fixed name or callable), `icons` (value → name), `variant` (colour: constant, mapping or callable), `label` (accessible name and tooltip), `size` |
 | `ChoiceBadgeColumn` | A choice field's label in a daisyUI badge, centred | `variants` (value → colour), `icons` (value → icon in the badge), `style` (soft, outline, dash, solid, ghost), `size`, `align` |
 | `BadgesColumn` | Related items (M2M or reverse relation) as a row of badges, the first `limit` then a `+N` button opening every item in a popover | `limit`, `wrap`, `variant`, `color` (a CSS colour the item stores, such as a tag's hex), `icon`, `style`, `size`, plus `ManyToManyColumn`'s `transform`, `filter`, `linkify_item` |
+
+Every badge of a `ChoiceBadgeColumn`, and every icon of an `IconColumn` that follows its value,
+carries a class naming the column and the stored value: `mvp-status-in-review`,
+`mvp-kind-thin-section`, `mvp-has-image-true` (`value_class()`). A project styles any one value
+with its own CSS. A fixed icon carries none, since its value is only the row's key.
 
 The stored value, not the label, is what the mappings key on: django-tables2 swaps a choice field's
 value for its label before `render`, so the columns resolve the accessor again to get the value.
@@ -93,7 +98,18 @@ for Sam before the build starts.
   takes this shape.
 - `_raw()`: the stored value behind a cell.
 
+## Sam's decisions
+
+- 2026-12-10: choice badges stay centred. A single badge reads like an icon, not like text, so the
+  advice against centring text columns does not apply to it.
+- 2026-12-10: a choice badge or value icon carries its value as a class, so each value can be
+  styled with custom CSS.
+
 ## Decided on my own
+
+- The value class is `mvp-<column>-<value>`, both slugified with hyphens. The prefix keeps it clear
+  of daisyUI's own classes (daisyUI has a `status-*` family), and the column name keeps the same
+  value in two columns apart.
 
 - Icons, badges and the popover are drawn in Python, not by rendering Cotton per cell.
 - A fixed icon with no field behind it reads the row's key and is not sortable.
