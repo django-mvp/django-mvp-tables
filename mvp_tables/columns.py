@@ -12,6 +12,7 @@ from django_tables2 import columns
 from django_tables2.utils import call_with_appropriate
 from easy_icons.utils import icon as render_icon
 
+from mvp_tables.badges import Badge
 from mvp_tables.templatetags.mvp_tables import ALIGNMENT_CLASSES
 
 #: The classes that set how a cell wraps. A cell takes one of them.
@@ -259,3 +260,80 @@ class IconColumn(columns.Column):
         stored = CellValues.stored(bound_column, record, value)
         label = CellValues.setting(self.label, stored, record=record, table=table)
         return label if label is not None else value
+
+
+class ChoiceBadgeColumn(columns.Column):
+    """A column that shows a choice field's label as a badge.
+
+    The badge's colour comes from the stored value, never from the label, and the
+    label stays as its text, so the cell reads without the colour. A row whose
+    value is empty shows the column's ``default`` and no badge. Sorting is by the
+    stored value, as for any field column.
+
+    The column is centred. Both the cell and the heading carry the alignment class
+    in their ``attrs``, and a developer's alignment class replaces it.
+
+    Args:
+        variants: A mapping of stored value to a daisyUI colour name, or a callable
+            taking any of ``value``, ``record`` and ``table``. A value it does not
+            hold is neutral.
+        icons: A mapping of stored value to an icon name, or a callable. The icon
+            is drawn before the label and hidden from assistive technology.
+        style: ``"soft"``, ``"outline"``, ``"dash"``, ``"solid"`` or ``"ghost"``.
+        size: ``"xs"``, ``"sm"``, ``"md"`` or ``"lg"``.
+        align: ``"center"``, ``"start"`` or ``"end"``.
+        **kwargs: Anything ``django_tables2.Column`` takes, such as ``linkify``.
+    """
+
+    def __init__(
+        self,
+        variants=None,
+        icons=None,
+        style="soft",
+        size="sm",
+        align="center",
+        **kwargs,
+    ):
+        kwargs["attrs"] = CellValues.merge_attrs(
+            {"td": f"text-{align} mvp-col-shrink", "th": f"text-{align}"},
+            kwargs.get("attrs"),
+        )
+        super().__init__(**kwargs)
+        self.variants = variants
+        self.icons = icons
+        self.style = style
+        self.size = size
+
+    def render(self, value, record, bound_column, table):
+        """Draw the label as a badge in the stored value's colour.
+
+        Args:
+            value: The value as the cell displays it: the choice's label.
+            record: The row.
+            bound_column: The column the cell belongs to.
+            table: The table.
+
+        Returns:
+            The badge's markup.
+        """
+        stored = CellValues.stored(bound_column, record, value)
+        context = {"record": record, "table": table}
+        return Badge(
+            text=value,
+            variant=CellValues.setting(self.variants, stored, **context) or "neutral",
+            style=self.style,
+            size=self.size,
+            icon=CellValues.setting(self.icons, stored, **context),
+            css_class=CellValues.value_class(bound_column, stored),
+        ).render()
+
+    def value(self, value):
+        """Return the text an export writes: the choice's label.
+
+        Args:
+            value: The value as the cell displays it.
+
+        Returns:
+            The label.
+        """
+        return value

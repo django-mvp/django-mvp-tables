@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 from easy_icons.exceptions import IconNotFoundError
 
 from demo.models import Product
-from mvp_tables.columns import CellValues, IconColumn
+from mvp_tables.columns import CellValues, ChoiceBadgeColumn, IconColumn
 from tests.factories import ProductFactory
 
 
@@ -424,3 +424,162 @@ class TestIconColumn:
         else:
             with pytest.raises(IconNotFoundError):
                 cell(table)
+
+
+def badge_table(rows, **columns):
+    """A table over ``rows`` with one ``ChoiceBadgeColumn`` named ``value``."""
+
+    class BadgesTable(tables.Table):
+        value = ChoiceBadgeColumn(**columns)
+
+    return BadgesTable(rows)
+
+
+def products_table(rows, **columns):
+    """A table over product rows with a ``ChoiceBadgeColumn`` on their status."""
+
+    class ProductsTable(tables.Table):
+        status = ChoiceBadgeColumn(**columns)
+
+        class Meta:
+            model = Product
+
+    return ProductsTable(rows)
+
+
+class TestChoiceBadgeColumn:
+    def test_each_cell_is_one_badge_with_the_choices_label_as_text(self, db):
+        table = products_table([ProductFactory(status="draft")])
+
+        badges = cell(table, "status").select(".badge")
+        assert len(badges) == 1
+        assert badges[0].get_text(strip=True) == "Draft"
+
+    def test_a_variants_mapping_colours_the_badge_by_the_stored_value(self, db):
+        table = products_table(
+            [ProductFactory(status="draft")], variants={"draft": "info"}
+        )
+
+        assert "badge-info" in cell(table, "status").select_one(".badge")["class"]
+
+    def test_a_variants_callable_is_asked_for_each_row(self):
+        table = badge_table(
+            [{"value": "a"}, {"value": "b"}],
+            variants=lambda value: "success" if value == "a" else "error",
+        )
+
+        assert "badge-success" in cell(table, row=0).select_one(".badge")["class"]
+        assert "badge-error" in cell(table, row=1).select_one(".badge")["class"]
+
+    def test_a_value_the_variants_lack_is_neutral(self):
+        table = badge_table([{"value": "other"}], variants={"open": "success"})
+
+        assert "badge-neutral" in cell(table).select_one(".badge")["class"]
+
+    def test_no_variants_is_neutral(self):
+        table = badge_table([{"value": "open"}])
+
+        assert "badge-neutral" in cell(table).select_one(".badge")["class"]
+
+    def test_a_mapped_icon_is_drawn_before_the_label_and_hidden(self):
+        table = badge_table([{"value": "open"}], icons={"open": "unlock"})
+
+        badge = cell(table).select_one(".badge")
+        icon = badge.select_one("i")
+        assert icon["aria-hidden"] == "true"
+        assert icon.find_next_sibling("span").get_text() == "open"
+
+    def test_a_value_the_icons_lack_draws_no_icon(self):
+        table = badge_table([{"value": "other"}], icons={"open": "unlock"})
+
+        assert not cell(table).select_one("i")
+
+    def test_the_default_style_and_size_are_soft_and_sm(self):
+        table = badge_table([{"value": "open"}])
+
+        classes = cell(table).select_one(".badge")["class"]
+        assert "badge-soft" in classes
+        assert "badge-sm" in classes
+
+    @pytest.mark.parametrize("style", ["outline", "dash", "ghost"])
+    def test_the_style_is_a_class(self, style):
+        table = badge_table([{"value": "open"}], style=style)
+
+        assert f"badge-{style}" in cell(table).select_one(".badge")["class"]
+
+    def test_a_solid_badge_has_no_style_class(self):
+        table = badge_table([{"value": "open"}], style="solid")
+
+        classes = cell(table).select_one(".badge")["class"]
+        assert classes == ["badge", "badge-sm", "badge-neutral", "mvp-value-open"]
+
+    @pytest.mark.parametrize("size", ["xs", "md", "lg"])
+    def test_the_size_is_a_class(self, size):
+        table = badge_table([{"value": "open"}], size=size)
+
+        assert f"badge-{size}" in cell(table).select_one(".badge")["class"]
+
+    def test_the_cell_and_heading_are_centred_by_default(self):
+        table = badge_table([{"value": "open"}])
+
+        column = table.columns["value"]
+        assert "text-center" in column.attrs["td"]["class"].split()
+        assert "text-center" in column.attrs["th"]["class"].split()
+
+    @pytest.mark.parametrize("align", ["start", "end"])
+    def test_align_moves_the_cell_and_heading_to_that_edge(self, align):
+        table = badge_table([{"value": "open"}], align=align)
+
+        column = table.columns["value"]
+        for part in (column.attrs["td"], column.attrs["th"]):
+            assert f"text-{align}" in part["class"].split()
+            assert "text-center" not in part["class"].split()
+
+    def test_the_developers_alignment_class_wins_over_align(self):
+        table = badge_table(
+            [{"value": "open"}],
+            align="start",
+            attrs={"td": {"class": "text-end mine"}},
+        )
+
+        classes = table.columns["value"].attrs["td"]["class"].split()
+        assert "text-end" in classes
+        assert "mine" in classes
+        assert "text-start" not in classes
+
+    def test_the_badge_carries_the_value_class(self, db):
+        table = products_table([ProductFactory(status="draft")])
+
+        assert "mvp-status-draft" in cell(table, "status").select_one(".badge")["class"]
+
+    def test_sorting_is_by_the_stored_value(self, db):
+        table = products_table(
+            [ProductFactory(status="published"), ProductFactory(status="draft")]
+        )
+        table.order_by = "status"
+
+        assert table.columns["status"].orderable
+        assert [row.get_cell_value("status") for row in table.rows] == [
+            "Draft",
+            "Published",
+        ]
+
+    def test_an_empty_value_shows_the_columns_default_and_no_badge(self, db):
+        table = products_table([ProductFactory(status=None)], default="none given")
+
+        html = cell(table, "status")
+        assert not html.select_one(".badge")
+        assert html.get_text(strip=True) == "none given"
+
+    def test_the_export_is_the_label(self, db):
+        table = products_table([ProductFactory(status="draft")])
+
+        header, row = list(table.as_values(exclude_columns=("id",)))[:2]
+        assert row[header.index("Status")] == "Draft"
+
+    def test_the_label_is_escaped(self):
+        table = badge_table([{"value": "<script>alert(1)</script>"}])
+
+        html = str(table.rows[0].get_cell("value"))
+        assert "<script>" not in html
+        assert "&lt;script&gt;" in html
