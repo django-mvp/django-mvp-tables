@@ -55,6 +55,10 @@ toolbar or overrode the table page's blocks. See Removed.
   of the card's title bar with the row count in a badge, and the page draws no
   title section above it. `page.title` is empty.
 - The page's app footer is left out only when `table_fit` is `"screen"`.
+- The table view's filter fields now have ids that start `id_filter_` instead of
+  `id_`, so a field no longer shares an id with the same field of the create
+  form on the same page. A stylesheet or script that selects a filter field by
+  its id has to use the new one.
 
 ### Removed
 
