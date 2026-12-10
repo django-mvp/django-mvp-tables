@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   row, or one chosen by the stored value, with a colour, a size, an accessible
   name and tooltip from `label`, and a link when the column has `linkify`. An
   icon chosen by value carries the class `mvp-<column>-<value>`.
+- `ChoiceBadgeColumn` draws a choice field's label as a badge, coloured by the
+  stored value through `variants`, with an optional icon, a style, a size and an
+  alignment. Each badge carries the class `mvp-<column>-<value>`, and the export
+  is the label.
 
 ### Changed
 
