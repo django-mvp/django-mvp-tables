@@ -8,8 +8,13 @@
 {% endcomment %}
 {% block app.navbar.end %}
   {{ block.super }}
-  <button type="button" class="btn btn-sm btn-primary" onclick="demo_configure.show()"
-          >Configure</button>
+  <button type="button"
+          class="demo-configure-button btn btn-sm btn-primary"
+          aria-label="Configure"
+          onclick="demo_configure.show()">
+    <i class="bi bi-sliders" aria-hidden="true"></i>
+    <span class="demo-configure-label">Configure</span>
+  </button>
   {# Sent to the end of <body>, outside the header, and outside the content the form swaps, so it stays open as the page changes. #}
   <c-portal to="body">
     <link rel="stylesheet" href="{% static 'demo/configure.css' %}">
