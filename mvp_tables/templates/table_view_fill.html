@@ -9,7 +9,8 @@
 {# The shell's footer belongs to a page that ends, and this one does not. #}
 {% block app.footer %}{% endblock app.footer %}
 {% block content %}
-  <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-fill {{ page.class }}" only>
+  <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-fill {{ page.class }}"
+              only>
     {% block page.content %}{{ block.super }}{% endblock page.content %}
   </c-mvp.page>
 {% endblock content %}

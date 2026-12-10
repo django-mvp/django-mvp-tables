@@ -89,6 +89,19 @@ class TestTableDemoPage:
 
 
 @pytest.mark.django_db
+class TestTableDemoPageIds:
+    @pytest.mark.parametrize("choices", [{}, {"filters": "beside"}])
+    def test_no_id_repeats(self, signed_in_client, choices) -> None:
+        ProductFactory.create_batch(3)
+        signed_in_client.get(reverse("djangotables2"), choices)
+
+        page = signed_in_client.get(reverse("djangotables2")).content.decode()
+
+        ids = re.findall(r'\sid="([^"]+)"', page)
+        assert sorted({found for found in ids if ids.count(found) > 1}) == []
+
+
+@pytest.mark.django_db
 class TestTableDemoPageInABrowser:
     # Only what a real browser can measure belongs here. A check that works on
     # rendered HTML goes in the class above, which cannot skip.

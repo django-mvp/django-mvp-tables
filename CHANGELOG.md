@@ -61,7 +61,8 @@ toolbar or overrode the table page's blocks. See Removed.
 - `<c-mvp-tables.toolbar>`, the band above a full-page table. Declare
   `<c-mvp-tables.table.toolbar />` inside a `<c-mvp-tables.table>` instead.
 - These blocks of `table_view.html`, which draw nothing on a table page while
-  `table_fit` is `"screen"`, and on the page with no card: `page.content-wrapper`, `page.header`, `page.eyebrow`, `page.heading`,
+  `table_fit` is `"screen"`, and on the page with no card:
+  `page.content-wrapper`, `page.header`, `page.eyebrow`, `page.heading`,
   `page.lead`, `page.info`, `page.summary`, `page.controls`, `page.actions`,
   `page.panel`, `page.filters`, `page.refinements`, `page.side` and
   `page.footer`. A project that overrode one overrides `page.title_bar`,

@@ -174,6 +174,10 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
             ]
             for name in self.dropped_filters:
                 del filterset.filters[name]
+            # The page also draws the create form, and a model's field is
+            # named alike in both forms: without a prefix of its own the two
+            # would share an element id.
+            filterset.form.auto_id = "id_filter_%s"
         return filterset
 
     def get_context_data(self, **kwargs):

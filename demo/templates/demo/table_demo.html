@@ -8,7 +8,8 @@
 {% endcomment %}
 {% block app.navbar.end %}
   {{ block.super }}
-  <button type="button" class="btn btn-sm btn-primary" onclick="demo_configure.show()">Configure</button>
+  <button type="button" class="btn btn-sm btn-primary" onclick="demo_configure.show()"
+          >Configure</button>
   {# Sent to the end of <body>, outside the header, and outside the content the form swaps, so it stays open as the page changes. #}
   <c-portal to="body">
     <link rel="stylesheet" href="{% static 'demo/configure.css' %}">
@@ -21,7 +22,8 @@
       <c-modal id="demo_configure" placement="end" closable>
         <c-modal.header title="Configure this table view" />
         <c-modal.body>
-          <p class="text-sm text-base-content/70 mb-4">Each change updates the table at once. These choices are for the demo only.</p>
+          <p class="text-sm text-base-content/70 mb-4" >Each change updates the table
+             at once. These choices are for the demo only.</p>
           {% for section in demo_sections %}
             <section class="demo-section">
               <h3>{{ section.title }}</h3>
@@ -30,14 +32,20 @@
                   <label class="demo-option demo-option-toggle">
                     <span class="demo-option-label">{{ option.label }}</span>
                     <input type="hidden" name="{{ option.name }}" value="off">
-                    <input type="checkbox" name="{{ option.name }}" value="on" class="toggle toggle-primary toggle-sm"{% if option.on %} checked{% endif %}>
+                    <input type="checkbox" name="{{ option.name }}" value="on"
+                           class="toggle toggle-primary toggle-sm" {% if option.on %}
+                           checked{% endif %}>
                   </label>
                 {% else %}
-                  <div class="demo-option" role="radiogroup" aria-label="{{ option.label }}">
+                  <div class="demo-option" role="radiogroup"
+                       aria-label="{{ option.label }}" >
                     <span class="demo-option-label">{{ option.label }}</span>
                     <div class="join">
                       {% for choice in option.choices %}
-                        <input type="radio" name="{{ option.name }}" value="{{ choice.value }}" class="join-item btn btn-sm" aria-label="{{ choice.label }}"{% if choice.checked %} checked{% endif %}>
+                        <input type="radio" name="{{ option.name }}"
+                               value="{{ choice.value }}" class="join-item btn btn-sm"
+                               aria-label="{{ choice.label }}" {% if choice.checked %}
+                               checked{% endif %}>
                       {% endfor %}
                     </div>
                   </div>
@@ -58,7 +66,8 @@
 {% endblock page.title_bar %}
 {% block page.toolbar %}
   {% if demo_config.toolbar == "on" %}
-    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'" :filter="demo_filter">
+    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'"
+                                :filter="demo_filter" >
       {% if demo_config.buttons == "on" %}
         <c-slot name="actions">
           <c-button icon="table" text="Columns" size="sm" type="button" />

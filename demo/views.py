@@ -129,7 +129,7 @@ class TableDemoView(MVPTableView):
         return super().get(request, *args, **kwargs)
 
     def is_region_request(self):
-        """Answer the Configure form, which swaps the page's content, with that alone."""
+        """Answer the Configure form, which swaps the page's content, alone."""
         # htmx sends the target's id and <main> has none, so the form says so itself.
         return "X-Table-Demo" in self.request.headers or super().is_region_request()
 

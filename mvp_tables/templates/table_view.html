@@ -23,7 +23,8 @@
 {% block app.footer %}{% if table_fit != "screen" %}{{ block.super }}{% endif %}{% endblock app.footer %}
 {% block content %}
   {% if table_fit == "screen" %}
-    <c-mvp.page fill gap="0" class="mvp-table-page mvp-table-page-screen {{ page.class }}" only>
+    <c-mvp.page fill gap="0"
+                class="mvp-table-page mvp-table-page-screen {{ page.class }}" only>
 {% block page.content %}
         {# The region swapped as on a list page. It holds the whole table, filter panel included. #}
         <div id="{{ list_region_id }}" class="mvp-table-page-region">

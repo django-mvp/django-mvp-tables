@@ -295,7 +295,8 @@ Build each table with a `prefix`, page it with `RequestConfig`, and pass
 `table.prefixed_page_field` as the pager's `param`:
 
 ```django
-<c-mvp-tables.table.pager :page_obj="table.page" param="{{ table.prefixed_page_field }}" />
+<c-mvp-tables.table.pager :page_obj="table.page"
+                          param="{{ table.prefixed_page_field }}" />
 ```
 
 Leaving `paginate_by` unset means no pagination: the table renders every row,
