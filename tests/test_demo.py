@@ -3,6 +3,8 @@
 # Everything in the demo fails quietly: an unresolvable component renders empty
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
+import html
+import inspect
 import re
 
 import pytest
@@ -15,7 +17,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from demo.samples.models import Sample
-from demo.samples.tables import SampleTable
+from demo.samples.tables import GALLERY, SampleTable
 from demo.tables import ProductTable
 from tests.factories import (
     CategoryFactory,
@@ -321,3 +323,76 @@ class TestSamplesPages:
 
         for name in ("samples", "columns-gallery"):
             assert f'href="{reverse(name)}"' in sidebar_of(page)
+
+
+def normalised(source: str) -> str:
+    """The source with every run of whitespace collapsed to one space."""
+    return " ".join(source.split())
+
+
+@pytest.fixture
+def gallery_response(signed_in_client):
+    """The column options page, fetched signed in over a few seeded samples."""
+    for _ in range(6):
+        make_sample(keywords=5)
+    return signed_in_client.get(reverse("columns-gallery"))
+
+
+@pytest.mark.django_db
+class TestColumnOptionsPage:
+    def test_it_renders_every_option_group_table(self, gallery_response) -> None:
+        page = gallery_response.content.decode()
+        examples = [example for _, group in GALLERY for example in group]
+
+        assert gallery_response.status_code == 200
+        assert page.count("<table") == len(examples)
+
+    def test_each_declaration_sits_beside_its_table(self, gallery_response) -> None:
+        shown = [
+            example
+            for group in gallery_response.context["groups"]
+            for example in group["examples"]
+        ]
+        page = html.unescape(gallery_response.content.decode())
+
+        assert shown
+        for example in shown:
+            assert example["source"] in page
+
+    def test_each_held_declaration_equals_the_tables_source(
+        self, gallery_response
+    ) -> None:
+        # inspect.getsource is the independent expected value: the page holds
+        # text, and the text has to stay the code it shows.
+        declared = {
+            example["id"]: example["source"]
+            for group in gallery_response.context["groups"]
+            for example in group["examples"]
+        }
+        for _, group in GALLERY:
+            for _, _, table_class in group:
+                expected = normalised(inspect.getsource(table_class))
+                assert normalised(declared[table_class.__name__.lower()]) == expected
+
+    def test_the_page_never_reads_source_when_asked_for(
+        self, signed_in_client, monkeypatch
+    ) -> None:
+        make_sample()
+
+        def refuse(*args, **kwargs):
+            raise AssertionError("source was read at request time")
+
+        monkeypatch.setattr(inspect, "getsource", refuse)
+
+        assert signed_in_client.get(reverse("columns-gallery")).status_code == 200
+
+    def test_no_id_repeats(self, gallery_response) -> None:
+        assert repeated_ids(gallery_response.content.decode()) == []
+
+    def test_a_projects_own_rule_on_a_value_class_is_shown(
+        self, gallery_response
+    ) -> None:
+        page = html.unescape(gallery_response.content.decode())
+
+        assert ".mvp-status-retracted" in page
+        assert "demo/samples.css" in page
