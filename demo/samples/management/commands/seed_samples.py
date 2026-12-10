@@ -76,6 +76,11 @@ SAMPLE_COUNT = 84
 UNCOLOURED = ["Borehole", "Quaternary"]
 
 
+def sample_name(rng, kind):
+    """Return a name for a sample of this type, such as ``Granite outcrop C12``."""
+    return f"{rng.choice(NAMES[kind])} {rng.choice('ABCDEFGH')}{rng.randint(1, 40)}"
+
+
 class Command(BaseCommand):
     """Replace the samples with a fixed set that reaches every state of the columns."""
 
@@ -119,7 +124,7 @@ class Command(BaseCommand):
             )
             sample = Sample.objects.create(
                 code=f"{PREFIX[kind]}-{counts[kind]:03d}",
-                name=f"{rng.choice(NAMES[kind])} {rng.choice('ABCDEFGH')}{rng.randint(1, 40)}",
+                name=sample_name(rng, kind),
                 kind=kind,
                 status=status,
                 access=access,

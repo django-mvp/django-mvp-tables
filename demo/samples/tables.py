@@ -283,17 +283,27 @@ GALLERY = [
         [
             (
                 "A fixed icon, linked",
-                "The same icon on every row. linkify makes the icon the link, to the row's own page or to any address a function returns. A row with no address shows nothing.",
+                (
+                    "The same icon on every row. linkify makes the icon the link, to "
+                    "the row's own page or to any address a function returns. A row "
+                    "with no address shows nothing."
+                ),
                 IconFixedLinked,
             ),
             (
                 "An icon for each choice",
-                "A mapping from each stored value to an icon. The choice's label becomes the icon's tooltip and what a screen reader says.",
+                (
+                    "A mapping from each stored value to an icon. The choice's label "
+                    "becomes the icon's tooltip and what a screen reader says."
+                ),
                 IconFromChoices,
             ),
             (
                 "Coloured, and for yes or no",
-                "variant colours the icon, as one colour or one per value. A boolean maps only True, so a row without the flag stays empty.",
+                (
+                    "variant colours the icon, as one colour or one per value. A "
+                    "boolean maps only True, so a row without the flag stays empty."
+                ),
                 IconColoured,
             ),
         ],
@@ -303,17 +313,26 @@ GALLERY = [
         [
             (
                 "A badge per choice, centred",
-                "The choice's label in a badge, coloured per value. A value with no colour given is neutral.",
+                (
+                    "The choice's label in a badge, coloured per value. A value with no"
+                    " colour given is neutral."
+                ),
                 ChoiceDefault,
             ),
             (
                 "Styles",
-                "soft (default), outline, solid and dash, with an optional icon per value inside the badge.",
+                (
+                    "soft (default), outline, solid and dash, with an optional icon per"
+                    " value inside the badge."
+                ),
                 ChoiceStyles,
             ),
             (
                 "Alignment",
-                'Centred by default. align="start" lines the badges up with the text columns instead.',
+                (
+                    'Centred by default. align="start" lines the badges up with '
+                    "the text columns instead."
+                ),
                 ChoiceAligned,
             ),
         ],
@@ -323,17 +342,28 @@ GALLERY = [
         [
             (
                 "A limit, then +N",
-                "Three badges, then a +N button that opens every item. limit=None draws them all on one line. Each badge can link, here to the table filtered by that keyword.",
+                (
+                    "Three badges, then a +N button that opens every item. limit=None "
+                    "draws them all on one line. Each badge can link, here to the table"
+                    " filtered by that keyword."
+                ),
                 BadgesLimited,
             ),
             (
                 "Colours",
-                "color reads a colour the related model stores, such as a tag's hex colour. variant gives every badge one colour. wrap=True lets the row grow instead of folding into +N.",
+                (
+                    "color reads a colour the related model stores, such as a tag's hex"
+                    " colour. variant gives every badge one colour. wrap=True lets the "
+                    "row grow instead of folding into +N."
+                ),
                 BadgesColoured,
             ),
             (
                 "People",
-                "An icon in every badge, the ghost style for a quieter list, each name linked to the samples that person collected.",
+                (
+                    "An icon in every badge, the ghost style for a quieter list, each "
+                    "name linked to the samples that person collected."
+                ),
                 BadgesPeople,
             ),
         ],
