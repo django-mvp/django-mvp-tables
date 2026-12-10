@@ -25,6 +25,7 @@ CSRF_COOKIE_SECURE = False
 # its own table templates, this package's are the ones that render.
 INSTALLED_APPS = [
     "demo",
+    "demo.specimens",
     "mvp_tables",
     "django_tables2",
     # Draws the range filters' paired inputs from its own widget templates.
@@ -137,6 +138,13 @@ EASY_ICONS = {
         "packs": ["mvp.utils.BS5_ICONS"],
         "icons": {
             "export": "bi bi-box-arrow-up",
+            # PROTOTYPE: a sample's type, for the icon column.
+            "sample.rock": "bi bi-gem",
+            "sample.water": "bi bi-droplet",
+            "sample.soil": "bi bi-layers",
+            "sample.core": "bi bi-hdd-stack",
+            "sample.gas": "bi bi-cloud-haze2",
+            "sample.thin-section": "bi bi-circle-half",
         },
     },
 }

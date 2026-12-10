@@ -120,8 +120,11 @@ class IconColumn(columns.Column):
         )
         kwargs.setdefault("default", "")
         if icon is not None and "accessor" not in kwargs and "empty_values" not in kwargs:
-            # A fixed icon with no field behind it draws on every row.
-            kwargs.setdefault("empty_values", ())
+            # A fixed icon with no field behind it draws on every row: it reads
+            # the row's key, which every row has, and sorts by nothing.
+            kwargs["accessor"] = "pk"
+            kwargs["empty_values"] = ()
+            kwargs.setdefault("orderable", False)
         super().__init__(**kwargs)
         self.icon = icon
         self.icons = icons
