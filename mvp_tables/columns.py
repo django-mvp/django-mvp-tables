@@ -6,9 +6,14 @@ adds a few of its own. What a cell says is always in text as well as in colour
 or an icon (WCAG 1.4.1, 1.1.1).
 """
 
-from django.utils.html import format_html
+import secrets
+
+from django.db import models
+from django.utils.html import format_html, format_html_join
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 from django_tables2 import columns
+from django_tables2.columns.base import LinkTransform
 from django_tables2.utils import call_with_appropriate
 from easy_icons.utils import icon as render_icon
 
@@ -337,3 +342,181 @@ class ChoiceBadgeColumn(columns.Column):
             The label.
         """
         return value
+
+
+class BadgesColumn(columns.ManyToManyColumn):
+    """A column that shows a row's related items as a row of badges.
+
+    For tags, keywords, people or groups: anything in a ``ManyToManyField`` or a
+    reverse relation. It takes every argument ``ManyToManyColumn`` takes
+    (``transform``, ``filter``, ``linkify_item``) and the ones below. Django-tables2
+    asks each row for the relation, so ``prefetch_related`` it on the queryset.
+
+    The first ``limit`` items are badges. When more remain, a button states how
+    many and opens a popover listing every item, under a title naming the row
+    (for a model instance) and the column. The badges are aligned to the start
+    of the column by the template pack, as text is.
+
+    Args:
+        limit: How many badges to draw before the rest fold into a button that
+            opens the full list. ``None`` draws them all.
+        wrap: Let the badges wrap onto more lines, rather than keep the row one
+            line tall.
+        variant: A daisyUI colour name for every badge, or a callable taking the
+            item and returning one.
+        color: A callable taking the item and returning a hex colour, for an item
+            that stores its own. It wins over ``variant`` when it returns one.
+        icon: An icon name drawn in every badge, or a callable taking the item.
+        style: ``"soft"``, ``"outline"``, ``"dash"``, ``"solid"`` or ``"ghost"``.
+        size: ``"xs"``, ``"sm"``, ``"md"`` or ``"lg"``.
+        **kwargs: Anything ``ManyToManyColumn`` takes, such as ``linkify_item``.
+    """
+
+    def __init__(
+        self,
+        limit=3,
+        wrap=False,
+        variant=None,
+        color=None,
+        icon=None,
+        style="soft",
+        size="sm",
+        **kwargs,
+    ):
+        kwargs["attrs"] = CellValues.merge_attrs(
+            {"td": "mvp-col-wrap" if wrap else "mvp-col-nowrap"}, kwargs.get("attrs")
+        )
+        super().__init__(**kwargs)
+        self.limit = limit
+        self.wrap = wrap
+        self.variant = variant
+        self.color = color
+        self.icon = icon
+        self.style = style
+        self.size = size
+
+    @staticmethod
+    def item_setting(spec, item):
+        """Resolve a setting that is a constant or a callable taking the item.
+
+        Args:
+            spec: A constant, a callable or ``None``.
+            item: The related item.
+
+        Returns:
+            The setting for this item.
+        """
+        return spec(item) if callable(spec) else spec
+
+    @staticmethod
+    def popover_id(table, bound_column, bound_row):
+        """Return an id for a row's popover that is unique on the page.
+
+        Built from a token set once on the table, the column's name and the
+        row's position, so it needs no primary key and two tables with a column
+        of the same name never share one.
+
+        Args:
+            table: The table.
+            bound_column: The column the cell belongs to.
+            bound_row: The row, which carries its position.
+
+        Returns:
+            The id.
+        """
+        if not hasattr(table, "mvp_popover_token"):
+            table.mvp_popover_token = secrets.token_hex(4)
+        name = slugify(bound_column.name)
+        return f"mvp-more-{table.mvp_popover_token}-{name}-{bound_row.row_counter}"
+
+    def item_badge(self, item):
+        """Draw one item as a badge, a link when ``linkify_item`` is given.
+
+        Args:
+            item: The related item.
+
+        Returns:
+            The badge's markup.
+        """
+        href = None
+        if isinstance(getattr(self, "linkify_item", None), LinkTransform):
+            href = self.linkify_item.compose_url(record=item)
+        return Badge(
+            text=self.transform(item),
+            variant=self.item_setting(self.variant, item),
+            color=self.item_setting(self.color, item),
+            icon=self.item_setting(self.icon, item),
+            style=self.style,
+            size=self.size,
+            href=href,
+        ).render()
+
+    def popover_title(self, record, bound_column):
+        """Return the popover's title: the row, when it is a model, and the column.
+
+        Args:
+            record: The row.
+            bound_column: The column the cell belongs to.
+
+        Returns:
+            The title text.
+        """
+        if isinstance(record, models.Model):
+            return format_html("{}{}{}", record, _(" · "), bound_column.header)
+        return format_html("{}", bound_column.header)
+
+    def render(self, value, record, bound_column, bound_row, table):
+        """Draw up to ``limit`` badges and a button opening the full list.
+
+        Args:
+            value: The related items, as django-tables2 reads them from the row.
+            record: The row.
+            bound_column: The column the cell belongs to.
+            bound_row: The row, which carries its position.
+            table: The table.
+
+        Returns:
+            The cell's markup, or the column's default when there are no items.
+        """
+        items = list(self.filter(value))
+        if not items:
+            return self.default
+        limit = len(items) if self.limit is None else self.limit
+        badges = format_html_join(
+            "", "{}", ((self.item_badge(item),) for item in items[:limit])
+        )
+        rest = items[limit:]
+        more = ""
+        if rest:
+            popover_id = self.popover_id(table, bound_column, bound_row)
+            names = ", ".join(str(self.transform(item)) for item in rest)
+            more = format_html(
+                '<button type="button" class="{} mvp-badges-more" '
+                'popovertarget="{}" aria-label="{}" title="{}">+{}</button>'
+                '<div popover id="{}" class="mvp-badges-popover">'
+                '<p class="mvp-badges-popover-title">{}</p>'
+                '<div class="mvp-badges mvp-badges-wrap">{}</div></div>',
+                Badge.class_list(None, "ghost", self.size),
+                popover_id,
+                _("{count} more: {names}").format(count=len(rest), names=names),
+                names,
+                len(rest),
+                popover_id,
+                self.popover_title(record, bound_column),
+                format_html_join(
+                    "", "{}", ((self.item_badge(item),) for item in items)
+                ),
+            )
+        wrap = " mvp-badges-wrap" if self.wrap else ""
+        return format_html('<div class="mvp-badges{}">{}{}</div>', wrap, badges, more)
+
+    def value(self, value):
+        """Return the text an export writes: every item, comma-separated.
+
+        Args:
+            value: The related items.
+
+        Returns:
+            The items' text, never markup.
+        """
+        return ", ".join(str(self.transform(item)) for item in self.filter(value))

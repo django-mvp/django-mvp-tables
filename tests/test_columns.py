@@ -6,8 +6,10 @@ from bs4 import BeautifulSoup
 from easy_icons.exceptions import IconNotFoundError
 
 from demo.models import Product
-from mvp_tables.columns import CellValues, ChoiceBadgeColumn, IconColumn
-from tests.factories import ProductFactory
+from demo.samples.models import Sample
+from mvp_tables.columns import BadgesColumn, CellValues, ChoiceBadgeColumn, IconColumn
+from mvp_tables.templatetags.mvp_tables import column_alignment_class
+from tests.factories import KeywordFactory, ProductFactory, SampleFactory
 
 
 def bound_column(rows, **columns):
@@ -583,3 +585,331 @@ class TestChoiceBadgeColumn:
         html = str(table.rows[0].get_cell("value"))
         assert "<script>" not in html
         assert "&lt;script&gt;" in html
+
+
+def sample_table(samples, **columns):
+    """A table over ``samples`` with a ``BadgesColumn`` on their keywords."""
+
+    class SamplesTable(tables.Table):
+        keywords = BadgesColumn(**columns)
+
+        class Meta:
+            model = Sample
+            fields = ("keywords",)
+
+    return SamplesTable(samples)
+
+
+def sample_with(count, **fields):
+    """A sample tagged with ``count`` keywords named ``Keyword 0``, ``Keyword 1`` ..."""
+    keywords = [KeywordFactory(name=f"Keyword {n}", **fields) for n in range(count)]
+    return SampleFactory(keywords=keywords)
+
+
+def row_badges(html):
+    """The badges drawn in the row itself, not those in the popover."""
+    container = html.select_one(".mvp-badges")
+    return [
+        child
+        for child in container.find_all(["span", "a"], recursive=False)
+        if "badge" in child["class"]
+    ]
+
+
+class TestBadgesColumn:
+    def test_each_item_is_a_badge_with_the_transforms_text_in_the_filters_order(
+        self, db
+    ):
+        sample = sample_with(3)
+        table = sample_table(
+            [sample],
+            transform=lambda keyword: keyword.name.upper(),
+            filter=lambda keywords: keywords.order_by("-name"),
+        )
+
+        badges = row_badges(cell(table, "keywords"))
+        assert [badge.get_text(strip=True) for badge in badges] == [
+            "KEYWORD 2",
+            "KEYWORD 1",
+            "KEYWORD 0",
+        ]
+
+    def test_items_over_the_limit_are_folded_into_a_button_naming_the_rest(self, db):
+        table = sample_table([sample_with(5)], limit=2)
+
+        html = cell(table, "keywords")
+        button = html.select_one("button.mvp-badges-more")
+        assert len(row_badges(html)) == 2
+        assert button.get_text(strip=True) == "+3"
+        assert button["aria-label"].startswith("3 ")
+        for name in ("Keyword 2", "Keyword 3", "Keyword 4"):
+            assert name in button["aria-label"]
+        assert "Keyword 0" not in button["aria-label"]
+
+    def test_the_limit_is_three_by_default(self, db):
+        html = cell(sample_table([sample_with(4)]), "keywords")
+
+        assert len(row_badges(html)) == 3
+        assert html.select_one("button.mvp-badges-more").get_text(strip=True) == "+1"
+
+    def test_the_popover_lists_every_item_under_a_title_naming_the_row_and_column(
+        self, db
+    ):
+        sample = sample_with(5)
+        table = sample_table([sample], limit=2)
+
+        html = cell(table, "keywords")
+        popover = html.select_one("[popover]")
+        listed = popover.select(":is(span, a).badge")
+        assert len(listed) == 5
+        title = popover.select_one(".mvp-badges-popover-title").get_text()
+        assert str(sample) in title
+        assert str(table.columns["keywords"].header) in title
+
+    def test_the_button_opens_the_popover_by_its_id(self, db):
+        html = cell(sample_table([sample_with(5)], limit=2), "keywords")
+
+        popover = html.select_one("[popover]")
+        button = html.select_one("button.mvp-badges-more")
+        assert button["popovertarget"] == popover["id"]
+
+    def test_no_limit_draws_every_item_and_no_button(self, db):
+        html = cell(sample_table([sample_with(6)], limit=None), "keywords")
+
+        assert len(row_badges(html)) == 6
+        assert not html.select_one("button")
+        assert not html.select_one("[popover]")
+
+    def test_items_within_the_limit_draw_no_button(self, db):
+        html = cell(sample_table([sample_with(3)], limit=3), "keywords")
+
+        assert not html.select_one("button")
+
+    def test_the_default_is_one_line(self, db):
+        table = sample_table([sample_with(1)])
+
+        classes = table.columns["keywords"].attrs["td"]["class"].split()
+        assert "mvp-col-nowrap" in classes
+        assert "mvp-col-wrap" not in classes
+
+    def test_wrap_lets_the_badges_wrap(self, db):
+        table = sample_table([sample_with(1)], wrap=True)
+
+        classes = table.columns["keywords"].attrs["td"]["class"].split()
+        assert "mvp-col-wrap" in classes
+        assert "mvp-col-nowrap" not in classes
+
+    def test_a_developers_wrap_class_replaces_the_columns(self, db):
+        table = sample_table(
+            [sample_with(1)], attrs={"td": {"class": "mvp-col-wrap extra"}}
+        )
+
+        classes = table.columns["keywords"].attrs["td"]["class"].split()
+        assert sorted(classes) == ["extra", "mvp-col-wrap"]
+
+    def test_linkify_item_makes_each_badge_a_link_in_the_row_and_the_popover(self, db):
+        table = sample_table(
+            [sample_with(5)],
+            limit=2,
+            linkify_item=lambda record: f"/keywords/{record.pk}/",
+        )
+
+        html = cell(table, "keywords")
+        assert all(badge.name == "a" for badge in row_badges(html))
+        popover = html.select_one("[popover]")
+        links = popover.select("a.badge")
+        assert len(links) == 5
+        assert all(link["href"].startswith("/keywords/") for link in links)
+
+    def test_without_linkify_item_a_badge_is_not_a_link(self, db):
+        html = cell(sample_table([sample_with(2)]), "keywords")
+
+        assert not html.select_one("a")
+
+    def test_a_variant_colours_every_badge(self, db):
+        html = cell(sample_table([sample_with(2)], variant="info"), "keywords")
+
+        assert all("badge-info" in badge["class"] for badge in row_badges(html))
+
+    def test_a_variant_callable_takes_the_item(self, db):
+        table = sample_table(
+            [sample_with(2)],
+            variant=lambda keyword: "error" if keyword.name.endswith("0") else "info",
+        )
+
+        first, second = row_badges(cell(table, "keywords"))
+        assert "badge-error" in first["class"]
+        assert "badge-info" in second["class"]
+
+    def test_a_color_tints_the_badge_and_wins_over_the_variant(self, db):
+        sample = sample_with(1, color="#ff8800")
+        html = cell(
+            sample_table(
+                [sample],
+                variant="info",
+                color=lambda keyword: keyword.color or None,
+            ),
+            "keywords",
+        )
+
+        badge = row_badges(html)[0]
+        assert "--badge-color: #ff8800" in badge["style"]
+        assert "badge-info" not in badge["class"]
+
+    def test_a_color_that_returns_nothing_falls_back_to_the_variant(self, db):
+        html = cell(
+            sample_table(
+                [sample_with(1)],
+                variant="info",
+                color=lambda keyword: keyword.color or None,
+            ),
+            "keywords",
+        )
+
+        badge = row_badges(html)[0]
+        assert "badge-info" in badge["class"]
+        assert not badge.has_attr("style")
+
+    def test_a_color_that_is_not_a_hex_colour_is_dropped(self, db):
+        html = cell(
+            sample_table(
+                [sample_with(1)],
+                variant="info",
+                color=lambda keyword: "red; background: url(x)",
+            ),
+            "keywords",
+        )
+
+        badge = row_badges(html)[0]
+        assert not badge.has_attr("style")
+        assert "badge-info" in badge["class"]
+
+    def test_an_icon_is_drawn_before_each_items_text_and_hidden(self, db):
+        html = cell(sample_table([sample_with(2)], icon="unlock"), "keywords")
+
+        for badge in row_badges(html):
+            icon = badge.select_one("i")
+            assert icon["aria-hidden"] == "true"
+            assert icon.find_next_sibling("span") is not None
+
+    def test_an_icon_callable_takes_the_item(self, db):
+        table = sample_table(
+            [sample_with(2)],
+            icon=lambda keyword: "unlock" if keyword.name.endswith("0") else None,
+        )
+
+        first, second = row_badges(cell(table, "keywords"))
+        assert first.select_one("i")
+        assert not second.select_one("i")
+
+    def test_the_default_style_and_size_are_soft_and_sm(self, db):
+        html = cell(sample_table([sample_with(1)]), "keywords")
+
+        classes = row_badges(html)[0]["class"]
+        assert "badge-soft" in classes
+        assert "badge-sm" in classes
+
+    def test_the_style_and_size_are_classes(self, db):
+        html = cell(
+            sample_table([sample_with(5)], limit=1, style="outline", size="lg"),
+            "keywords",
+        )
+
+        for badge in html.select(":is(span, a).badge"):
+            assert "badge-outline" in badge["class"]
+            assert "badge-lg" in badge["class"]
+
+    def test_the_badges_are_aligned_to_the_start_of_the_column(self, db):
+        sample_with(1)
+        table = sample_table(Sample.objects.all())
+        column = table.columns["keywords"]
+
+        declared = column.attrs["td"]["class"].split()
+        assert not {"text-center", "text-end"} & set(declared)
+        assert column_alignment_class(column, table) == "text-start"
+
+    def test_a_row_with_no_items_shows_the_default(self, db):
+        table = sample_table([SampleFactory()], default="no keywords")
+
+        html = cell(table, "keywords")
+        assert html.get_text(strip=True) == "no keywords"
+        assert not html.select_one(".badge")
+
+    def test_the_export_is_every_item_comma_separated(self, db):
+        table = sample_table([sample_with(5)], limit=2)
+
+        header, row = list(table.as_values())[:2]
+        assert row[header.index("Keywords")] == (
+            "Keyword 0, Keyword 1, Keyword 2, Keyword 3, Keyword 4"
+        )
+
+    def test_the_export_honours_transform_and_filter(self, db):
+        table = sample_table(
+            [sample_with(3)],
+            transform=lambda keyword: keyword.name.lower(),
+            filter=lambda keywords: keywords.order_by("-name"),
+        )
+
+        header, row = list(table.as_values())[:2]
+        assert row[header.index("Keywords")] == "keyword 2, keyword 1, keyword 0"
+
+    def test_popover_ids_are_unique_across_rows(self, db):
+        table = sample_table([sample_with(5), sample_with(5)], limit=1)
+
+        ids = [
+            cell(table, "keywords", row).select_one("[popover]")["id"]
+            for row in range(2)
+        ]
+        assert len(set(ids)) == 2
+
+    def test_popover_ids_are_unique_across_two_tables_on_one_page(self, db):
+        samples = [sample_with(5)]
+
+        ids = [
+            cell(sample_table(samples, limit=1), "keywords").select_one("[popover]")[
+                "id"
+            ]
+            for _ in range(2)
+        ]
+        assert len(set(ids)) == 2
+
+    def test_a_popover_id_is_a_valid_name_for_the_column(self, db):
+        html = cell(sample_table([sample_with(5)], limit=1), "keywords")
+
+        popover_id = html.select_one("[popover]")["id"]
+        assert popover_id.startswith("mvp-more-")
+        assert "keywords" in popover_id
+        assert " " not in popover_id
+
+    def test_a_table_over_dictionaries_renders_and_names_no_other_value(self, db):
+        keywords = sample_with(5).keywords.all()
+
+        class DictsTable(tables.Table):
+            tags = BadgesColumn(limit=2)
+
+        table = DictsTable([{"tags": keywords, "secret": "do not show"}])
+
+        html = cell(table, "tags")
+        assert not hasattr(table.data[0], "pk")
+        assert len(row_badges(html)) == 2
+        popover = html.select_one("[popover]")
+        title = popover.select_one(".mvp-badges-popover-title").get_text()
+        assert "secret" not in title
+        assert "do not show" not in title
+        assert str(table.columns["tags"].header) in title
+
+    def test_the_text_of_an_item_is_escaped(self, db):
+        keyword = KeywordFactory(name="<script>alert(1)</script>")
+        table = sample_table([SampleFactory(keywords=[keyword])])
+
+        html = str(table.rows[0].get_cell("keywords"))
+        assert "<script>" not in html
+        assert "&lt;script&gt;" in html
+
+    def test_an_address_is_escaped(self, db):
+        table = sample_table(
+            [sample_with(1)], linkify_item=lambda record: '/x/"><script>'
+        )
+
+        html = str(table.rows[0].get_cell("keywords"))
+        assert "<script>" not in html
