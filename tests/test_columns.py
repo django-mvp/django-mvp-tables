@@ -223,6 +223,13 @@ class TestIconColumn:
         table = icon_table([{"value": "other"}], icons={"open": "unlock"})
 
         assert not cell(table).select_one("i")
+        assert cell(table).get_text(strip=True) == ""
+
+    @pytest.mark.parametrize("empty", ["", None])
+    def test_an_empty_value_draws_nothing_not_the_tables_default(self, empty):
+        table = icon_table([{"value": empty}], icons={"open": "unlock"})
+
+        assert cell(table).get_text(strip=True) == ""
 
     def test_the_mapping_is_read_by_the_stored_value_of_a_choice(self, db):
         class ProductsTable(tables.Table):
@@ -353,7 +360,9 @@ class TestIconColumn:
         assert "mvp-value-in-review" in cell(table).select_one("span")["class"]
 
     def test_a_fixed_icon_carries_no_value_class(self):
-        table = icon_table([{"x": 1}], icon="view", label="Open")
+        table = icon_table(
+            [{"value": "open"}], icon="view", label="Open", accessor="value"
+        )
 
         classes = cell(table).select_one("span")["class"]
         assert not [name for name in classes if name.startswith("mvp-value")]
@@ -527,6 +536,7 @@ class TestChoiceBadgeColumn:
         column = table.columns["value"]
         assert "text-center" in column.attrs["td"]["class"].split()
         assert "text-center" in column.attrs["th"]["class"].split()
+        assert "mvp-col-shrink" in column.attrs["td"]["class"].split()
 
     @pytest.mark.parametrize("align", ["start", "end"])
     def test_align_moves_the_cell_and_heading_to_that_edge(self, align):
@@ -691,6 +701,8 @@ class TestBadgesColumn:
         classes = table.columns["keywords"].attrs["td"]["class"].split()
         assert "mvp-col-nowrap" in classes
         assert "mvp-col-wrap" not in classes
+        container = cell(table, "keywords").select_one(".mvp-badges")
+        assert "mvp-badges-wrap" not in container["class"]
 
     def test_wrap_lets_the_badges_wrap(self, db):
         table = sample_table([sample_with(1)], wrap=True)
@@ -698,6 +710,8 @@ class TestBadgesColumn:
         classes = table.columns["keywords"].attrs["td"]["class"].split()
         assert "mvp-col-wrap" in classes
         assert "mvp-col-nowrap" not in classes
+        container = cell(table, "keywords").select_one(".mvp-badges")
+        assert "mvp-badges-wrap" in container["class"]
 
     def test_a_developers_wrap_class_replaces_the_columns(self, db):
         table = sample_table(
@@ -872,6 +886,29 @@ class TestBadgesColumn:
             for _ in range(2)
         ]
         assert len(set(ids)) == 2
+
+    def test_a_filter_that_leaves_no_items_shows_the_default(self, db):
+        table = sample_table(
+            [sample_with(2)], default="no keywords", filter=lambda items: items.none()
+        )
+
+        html = cell(table, "keywords")
+        assert html.get_text(strip=True) == "no keywords"
+        assert not html.select_one(".badge")
+
+    def test_a_popover_id_has_no_space_when_the_column_name_has_one(self, db):
+        class SamplesTable(tables.Table):
+            class Meta:
+                model = Sample
+                fields = ()
+
+        table = SamplesTable(
+            [sample_with(5)],
+            extra_columns=[("my keywords", BadgesColumn(accessor="keywords", limit=1))],
+        )
+
+        popover_id = cell(table, "my keywords").select_one("[popover]")["id"]
+        assert " " not in popover_id
 
     def test_a_popover_id_is_a_valid_name_for_the_column(self, db):
         html = cell(sample_table([sample_with(5)], limit=1), "keywords")

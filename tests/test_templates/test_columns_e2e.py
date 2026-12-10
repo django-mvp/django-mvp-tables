@@ -41,6 +41,21 @@ def open_popover(page, live_server, path, viewport):
     page.wait_for_selector(OPEN_POPOVER)
 
 
+def open_popover_from(page, live_server, path, button_style):
+    """Open the popover from a button moved to ``button_style`` first."""
+    page.set_viewport_size(VIEWPORTS["desktop"])
+    page.goto(f"{live_server.url}{path}")
+    page.evaluate(
+        """(style) => {
+            const button = document.querySelector("button[popovertarget]");
+            button.style.cssText = style;
+            button.click();
+        }""",
+        button_style,
+    )
+    page.wait_for_selector(OPEN_POPOVER)
+
+
 class TestBadgesPopover:
     @on_each_page
     def test_activating_the_button_opens_the_popover_under_it_listing_every_item(
@@ -93,3 +108,40 @@ class TestBadgesPopover:
         page.mouse.click(2, 2)
 
         page.wait_for_selector(OPEN_POPOVER, state="detached")
+
+    @on_each_page
+    def test_a_button_at_the_left_edge_keeps_the_popover_on_the_screen(
+        self, page, live_server, samples, path
+    ):
+        open_popover_from(
+            page, live_server, path, "position: fixed; left: -40px; top: 100px"
+        )
+
+        assert page.locator(OPEN_POPOVER).bounding_box()["x"] >= 0
+
+    @on_each_page
+    def test_a_button_at_the_bottom_edge_keeps_the_popover_on_the_screen(
+        self, page, live_server, samples, path
+    ):
+        open_popover_from(
+            page,
+            live_server,
+            path,
+            "position: fixed; left: 100px; top: calc(100vh - 30px)",
+        )
+
+        box = page.locator(OPEN_POPOVER).bounding_box()
+        assert box["y"] + box["height"] <= VIEWPORTS["desktop"]["height"]
+
+    @on_each_page
+    def test_scrolling_inside_the_popover_leaves_it_open(
+        self, page, live_server, samples, path
+    ):
+        open_popover(page, live_server, path, VIEWPORTS["desktop"])
+
+        page.evaluate(
+            "() => document.querySelector('.mvp-badges-popover:popover-open')"
+            ".dispatchEvent(new Event('scroll'))"
+        )
+
+        assert page.locator(OPEN_POPOVER).count() == 1

@@ -24,6 +24,13 @@ class TestBadge:
         assert markup.startswith("<a ")
         assert 'href="/samples/?keyword=3"' in markup
 
+    def test_a_link_badge_carries_the_link_class_and_a_span_does_not(self):
+        link = Badge(text="Open", href="/x/").render()
+        span = Badge(text="Open").render()
+
+        assert "mvp-badge-link" in classes_of(link)
+        assert "mvp-badge-link" not in classes_of(span)
+
     def test_the_text_is_escaped(self):
         markup = Badge(text="<b>x</b>").render()
 

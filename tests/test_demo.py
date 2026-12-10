@@ -8,6 +8,7 @@ import inspect
 import re
 
 import pytest
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -256,6 +257,15 @@ class TestSamplesPages:
 
         assert [row.record for row in response.context["table"].rows] == [tagged]
 
+    @pytest.mark.parametrize("name", ["keywords", "contributors"])
+    def test_the_toolbar_offers_a_filter_for_the_related_items(
+        self, signed_in_client, name
+    ) -> None:
+        page = signed_in_client.get(reverse("samples")).content.decode()
+
+        toolbar = BeautifulSoup(page, "html.parser").select_one(".mvp-table-toolbar")
+        assert toolbar.select(f"[name={name}]")
+
     def test_a_person_in_the_query_filters_the_rows(self, signed_in_client) -> None:
         person = PersonFactory()
         collected = SampleFactory(contributors=[person])
@@ -273,7 +283,9 @@ class TestSamplesPages:
         table_page = signed_in_client.get(reverse("samples")).content.decode()
         sample_page = signed_in_client.get(sample.get_absolute_url())
 
-        assert f'href="{sample.get_absolute_url()}"' in table_page
+        soup = BeautifulSoup(table_page, "html.parser")
+        icon_links = soup.select("a:has([role=img])")
+        assert [link["href"] for link in icon_links][:1] == [sample.get_absolute_url()]
         assert sample_page.status_code == 200
         assert sample.code in sample_page.content.decode()
 

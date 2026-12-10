@@ -724,3 +724,14 @@ class TestColumnsScript:
         )
 
         assert "mvp_tables/columns.js" in html
+
+    def test_the_django_tables2_template_sends_the_columns_script_to_the_head(
+        self, render
+    ):
+        html = render(
+            "{% include 'django_tables2/bootstrap5-mvp.html' %}"
+            "<c-portal name='head' />",
+            table=plain_table(),
+        )
+
+        assert "mvp_tables/columns.js" in html
