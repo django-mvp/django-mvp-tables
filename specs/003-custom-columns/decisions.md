@@ -96,3 +96,35 @@ table is still written with django-tables2 as usual.
 **Open:** the issue's footer names no goal, and `GOALS.md` has none written.
 **Chosen:** the specification cites none, as FS-002 does.
 **Why:** there is nothing in `GOALS.md` to cite.
+
+## D13 — The popover's id is built from the table, the column and the row's position
+
+**Open:** D8 left the choice to the plan.
+**Chosen:** `mvp-more-<table token>-<column name>-<row counter>`. The row counter is
+django-tables2's own count of rows drawn, which every row of every table has. The token is
+`id(table)` in hex, so two tables on one page with a column of the same name never share an id.
+**Why:** it needs no model and no primary key, and it is unique on the page for as long as the
+page's tables are alive, which is the length of a render.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D14 — The stored value falls back to the displayed value only for a missing value
+
+**Open:** which failure counts as "the row has no such value" (D6).
+**Chosen:** the `ValueError` django-tables2's accessor raises when a lookup finds nothing. Every
+other exception reaches the developer.
+**Why:** it is the one signal the accessor gives for a missing value, and it keeps a table over
+plain dictionaries working.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D15 — Article XII and the package's own columns
+
+**Open:** Article XII says columns belong to the host project and the package adds no JavaScript
+table behaviour. The approved specification gives the package columns of its own and a small
+script for their popover.
+**Chosen:** the build follows the specification. The script only places a popover, which is not
+table behaviour such as sorting or paging, and the columns are subclasses of django-tables2's own
+API, declared the way its documentation declares columns. The article's wording about columns is
+the maintainer's to amend in its own pull request.
+**Why:** the specification passed its gate with the README scope change stated, and the
+constitution is amended deliberately, never in the middle of the work it affects.
+**ADR:** none — local to this feature, nothing downstream inherits it.
