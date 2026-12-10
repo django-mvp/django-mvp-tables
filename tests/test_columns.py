@@ -300,6 +300,33 @@ class TestIconColumn:
 
         assert cell(table).select_one("span")["aria-label"] == "Open sample"
 
+    @staticmethod
+    def open_table(count=3):
+        """A table of ``count`` products with a fixed icon and no label."""
+
+        class OpenTable(tables.Table):
+            open = IconColumn(icon="view", verbose_name="Open product")
+
+            class Meta:
+                model = Product
+                fields = ()
+
+        return OpenTable(ProductFactory.create_batch(count))
+
+    @pytest.mark.django_db
+    def test_a_fixed_icon_over_model_rows_is_named_by_the_heading_on_every_row(self):
+        table = self.open_table()
+
+        names = [cell(table, "open", row).select_one("span") for row in range(3)]
+
+        assert [span["aria-label"] for span in names] == ["Open product"] * 3
+
+    @pytest.mark.django_db
+    def test_a_fixed_icon_over_model_rows_exports_the_heading_on_every_row(self):
+        rows = list(self.open_table().as_values())
+
+        assert rows[1:] == [["Open product"]] * 3
+
     def test_a_label_with_markup_is_escaped_in_the_name_and_the_tooltip(self):
         table = icon_table(
             [{"value": "open"}], icons={"open": "unlock"}, label='"><b>x</b>'

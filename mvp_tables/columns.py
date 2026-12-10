@@ -233,7 +233,9 @@ class IconColumn(columns.Column):
         if not name:
             return ""
         label = CellValues.setting(self.label, stored, **context)
-        if label is None:
+        if label is None and self.icon is not None:
+            label = bound_column.header
+        elif label is None:
             shown = value not in (None, "", True, False)
             label = value if shown else bound_column.header
         variant = CellValues.setting(self.variant, stored, **context)
@@ -260,10 +262,13 @@ class IconColumn(columns.Column):
             table: The table.
 
         Returns:
-            The label when one is given, otherwise the displayed value.
+            The label when one is given, the column heading for a fixed icon,
+            otherwise the displayed value.
         """
         stored = CellValues.stored(bound_column, record, value)
         label = CellValues.setting(self.label, stored, record=record, table=table)
+        if label is None and self.icon is not None:
+            return bound_column.header
         return label if label is not None else value
 
 

@@ -248,6 +248,23 @@ class TestSamplesPages:
         assert table.paginator.count == Sample.objects.count() > 25
         assert repeated_ids(response.content.decode()) == []
 
+    def test_every_icon_is_named_and_every_badge_has_text(
+        self, fleet_client, debug_on
+    ) -> None:
+        call_command("seed_samples", verbosity=0)
+
+        response = fleet_client.get(reverse("samples"))
+
+        soup = BeautifulSoup(response.content.decode(), "html.parser")
+        pks = {str(pk) for pk in Sample.objects.values_list("pk", flat=True)}
+        icons = soup.select("[role=img]")
+        assert icons
+        assert all(icon.get("aria-label") for icon in icons)
+        assert not {icon["aria-label"] for icon in icons} & pks
+        badges = soup.select(".badge")
+        assert badges
+        assert all(badge.get_text(strip=True) for badge in badges)
+
     def test_a_keyword_in_the_query_filters_the_rows(self, signed_in_client) -> None:
         keyword = KeywordFactory()
         tagged = SampleFactory(keywords=[keyword])
