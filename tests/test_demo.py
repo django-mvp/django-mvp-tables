@@ -306,6 +306,31 @@ class TestSamplesPages:
         assert sample_page.status_code == 200
         assert sample.code in sample_page.content.decode()
 
+    def test_a_keyword_colour_that_is_not_hex_never_reaches_the_detail_page(
+        self, signed_in_client
+    ) -> None:
+        keyword = KeywordFactory(color="red;x:0")
+        sample = SampleFactory(keywords=[keyword])
+
+        page = signed_in_client.get(sample.get_absolute_url()).content.decode()
+
+        soup = BeautifulSoup(page, "html.parser")
+        badge = soup.select_one("a.badge")
+        assert badge.get_text(strip=True) == keyword.name
+        assert "x:0" not in page
+
+    def test_a_hex_keyword_colour_is_the_badge_colour_on_the_detail_page(
+        self, signed_in_client
+    ) -> None:
+        keyword = KeywordFactory(color="#aa3300")
+        sample = SampleFactory(keywords=[keyword])
+
+        page = signed_in_client.get(sample.get_absolute_url()).content.decode()
+
+        link = BeautifulSoup(page, "html.parser").select_one("a.badge")
+        assert "--badge-color: #aa3300" in link["style"]
+        assert link["href"] == f"{reverse('samples')}?keywords={keyword.pk}"
+
     def test_the_queries_do_not_grow_with_the_samples(self, signed_in_client) -> None:
         def queries() -> int:
             with CaptureQueriesContext(connection) as captured:

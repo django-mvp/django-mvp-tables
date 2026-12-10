@@ -3,6 +3,8 @@
 from django.db import models
 from django.urls import reverse
 
+from mvp_tables.badges import Badge
+
 
 class Keyword(models.Model):
     """A subject a sample is tagged with."""
@@ -22,6 +24,16 @@ class Keyword(models.Model):
     def __str__(self):
         """Return the name."""
         return self.name
+
+    @property
+    def badge(self):
+        """Return the keyword as a badge that filters the samples to it.
+
+        Returns:
+            The badge's markup, coloured by ``color`` when that is a hex colour.
+        """
+        href = f"{reverse('samples')}?keywords={self.pk}"
+        return Badge(text=self.name, color=self.color, href=href).render()
 
 
 class Person(models.Model):

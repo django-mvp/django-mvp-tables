@@ -193,6 +193,35 @@ def icon_table(rows, **columns):
     return IconsTable(rows)
 
 
+class TestTableLevelAttrs:
+    @staticmethod
+    def table_with(column):
+        """A table whose ``Meta.attrs`` set a ``td`` class and attribute."""
+
+        class AttrsTable(tables.Table):
+            value = column
+
+            class Meta:
+                attrs = {"td": {"class": "tablewide", "data-t": "1"}}
+
+        return AttrsTable([{"value": "open"}])
+
+    def test_a_plain_column_keeps_the_tables_td_attrs(self):
+        table = self.table_with(tables.Column())
+
+        assert table.columns["value"].attrs["td"]["data-t"] == "1"
+
+    def test_a_package_column_takes_its_td_attrs_from_its_own_attrs(self):
+        column = IconColumn(
+            icons={"open": "unlock"}, attrs={"td": {"class": "mine", "data-c": "2"}}
+        )
+
+        td = self.table_with(column).columns["value"].attrs["td"]
+
+        assert (td["data-c"], "data-t" in td) == ("2", False)
+        assert {"mine", "text-center"} <= set(td["class"].split())
+
+
 class TestIconColumn:
     def test_a_fixed_icon_draws_on_every_row(self):
         table = icon_table([{"x": 1}, {"x": 2}], icon="view", label="Open")
