@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `IconColumn` draws an icon in place of a cell's value: the same icon on every
+  row, or one chosen by the stored value, with a colour, a size, an accessible
+  name and tooltip from `label`, and a link when the column has `linkify`. An
+  icon chosen by value carries the class `mvp-<column>-<value>`.
+
 ### Changed
 
 - django-easy-icons is now a direct requirement of the package, so a project that
