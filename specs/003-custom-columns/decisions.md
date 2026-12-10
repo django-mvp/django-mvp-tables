@@ -177,3 +177,10 @@ specification's own example gives a `label`.
 needs a `label`.
 **Why:** FR-012 already names `label` first, and the one example the specification shows gives it.
 **ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D20 — The badge class test was tightened after review
+
+**Open:** the test of the `badge_classes` tag built its expected value with the code it tests.
+**Chosen:** it compares against a literal class string. The tamper check flags this because the test was added earlier on this branch.
+**Why:** a test that derives its expectation from the code under test cannot fail.
+**ADR:** none — local to this feature, nothing downstream inherits it.
