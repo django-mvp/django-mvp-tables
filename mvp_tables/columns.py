@@ -6,8 +6,11 @@ adds a few of its own. What a cell says is always in text as well as in colour
 or an icon (WCAG 1.4.1, 1.1.1).
 """
 
+from django.utils.html import format_html
 from django.utils.text import slugify
+from django_tables2 import columns
 from django_tables2.utils import call_with_appropriate
+from easy_icons.utils import icon as render_icon
 
 from mvp_tables.templatetags.mvp_tables import ALIGNMENT_CLASSES
 
@@ -154,3 +157,105 @@ class CellValues:
             if any(name in theirs for name in kind):
                 own = [name for name in own if name not in kind]
         return " ".join([*own, *theirs])
+
+
+class IconColumn(columns.Column):
+    """A column that shows an icon instead of its value.
+
+    The icon is named through django-easy-icons, so any name the project's icon
+    packs register works. The cell's value stays as the icon's accessible name
+    and its tooltip, so the column still says what it holds. A fixed icon whose
+    heading is empty needs a ``label``, or its accessible name is empty.
+
+    The column is centred and as narrow as its icon. Both are classes in its
+    ``attrs``, and a developer's alignment class replaces the column's own.
+
+    Args:
+        icon: The icon's name, the same on every row, or a callable taking any of
+            ``value``, ``record`` and ``table`` and returning a name.
+        icons: A mapping of stored value to icon name, for a choice or a boolean
+            field. A value missing from it draws nothing.
+        variant: The icon's colour: a daisyUI colour name, a mapping of stored
+            value to one, or a callable. Without one the icon takes the text
+            colour.
+        label: What the icon means, for a screen reader and the tooltip: a string,
+            a mapping of stored value, or a callable. Defaults to the cell's
+            displayed value, or the column heading for a fixed icon.
+        size: ``"sm"``, ``"md"`` or ``"lg"``.
+        **kwargs: Anything ``django_tables2.Column`` takes, such as ``linkify``.
+    """
+
+    def __init__(
+        self, icon=None, icons=None, variant=None, label=None, size="md", **kwargs
+    ):
+        kwargs["attrs"] = CellValues.merge_attrs(
+            {"td": "text-center mvp-col-shrink", "th": "text-center mvp-col-shrink"},
+            kwargs.get("attrs"),
+        )
+        kwargs.setdefault("default", "")
+        if (
+            icon is not None
+            and "accessor" not in kwargs
+            and "empty_values" not in kwargs
+        ):
+            kwargs["accessor"] = "pk"
+            kwargs["empty_values"] = ()
+            kwargs.setdefault("orderable", False)
+        super().__init__(**kwargs)
+        self.icon = icon
+        self.icons = icons
+        self.variant = variant
+        self.label = label
+        self.size = size
+
+    def render(self, value, record, bound_column, table):
+        """Draw the icon with its meaning attached.
+
+        Args:
+            value: The value as the cell displays it.
+            record: The row.
+            bound_column: The column the cell belongs to.
+            table: The table.
+
+        Returns:
+            The cell's markup, or an empty string when the value has no icon.
+        """
+        stored = CellValues.stored(bound_column, record, value)
+        context = {"record": record, "table": table}
+        spec = self.icons if self.icon is None else self.icon
+        name = CellValues.setting(spec, stored, **context)
+        if not name:
+            return ""
+        label = CellValues.setting(self.label, stored, **context)
+        if label is None:
+            shown = value not in (None, "", True, False)
+            label = value if shown else bound_column.header
+        variant = CellValues.setting(self.variant, stored, **context)
+        classes = f"mvp-icon-cell mvp-icon-cell-{self.size}"
+        if self.icon is None:
+            classes = f"{classes} {CellValues.value_class(bound_column, stored)}"
+        if variant:
+            classes = f"{classes} text-{variant}"
+        return format_html(
+            '<span class="{}" role="img" aria-label="{}" title="{}">{}</span>',
+            classes.strip(),
+            label,
+            label,
+            render_icon(name, **{"aria-hidden": "true"}),
+        )
+
+    def value(self, value, record, bound_column, table):
+        """Return the text an export writes: what the icon means, never its markup.
+
+        Args:
+            value: The value as the cell displays it.
+            record: The row.
+            bound_column: The column the cell belongs to.
+            table: The table.
+
+        Returns:
+            The label when one is given, otherwise the displayed value.
+        """
+        stored = CellValues.stored(bound_column, record, value)
+        label = CellValues.setting(self.label, stored, record=record, table=table)
+        return label if label is not None else value

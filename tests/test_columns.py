@@ -2,8 +2,11 @@
 
 import django_tables2 as tables
 import pytest
+from bs4 import BeautifulSoup
+from easy_icons.exceptions import IconNotFoundError
 
-from mvp_tables.columns import CellValues
+from demo.models import Product
+from mvp_tables.columns import CellValues, IconColumn
 from tests.factories import ProductFactory
 
 
@@ -171,3 +174,253 @@ class TestCellValues:
             )
 
             assert merged["td"]["class"]().split() == ["shrink", "text-end"]
+
+
+def cell(table, name="value", row=0):
+    """The drawn cell of ``name`` in row ``row`` of ``table``, as a soup element."""
+    html = str(table.rows[row].get_cell(name))
+    return BeautifulSoup(html, "html.parser")
+
+
+def icon_table(rows, **columns):
+    """A table over ``rows`` with one ``IconColumn`` named ``value``."""
+
+    class IconsTable(tables.Table):
+        value = IconColumn(**columns)
+
+    return IconsTable(rows)
+
+
+class TestIconColumn:
+    def test_a_fixed_icon_draws_on_every_row(self):
+        table = icon_table([{"x": 1}, {"x": 2}], icon="view", label="Open")
+
+        assert all(cell(table, row=n).select_one("i") for n in (0, 1))
+
+    def test_a_fixed_icon_is_not_sortable(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        assert not table.columns["value"].orderable
+
+    def test_a_fixed_icon_sorts_when_the_developer_says_so(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open", orderable=True)
+
+        assert table.columns["value"].orderable
+
+    def test_a_fixed_icon_given_an_accessor_reads_it(self):
+        table = icon_table([{"value": ""}], icon="view", label="Open", accessor="value")
+
+        assert not cell(table).select_one("i")
+
+    def test_a_mapped_value_draws_its_icon(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"})
+
+        assert cell(table).select_one("i")
+
+    def test_a_value_the_mapping_lacks_draws_nothing(self):
+        table = icon_table([{"value": "other"}], icons={"open": "unlock"})
+
+        assert not cell(table).select_one("i")
+
+    def test_the_mapping_is_read_by_the_stored_value_of_a_choice(self, db):
+        class ProductsTable(tables.Table):
+            status = IconColumn(icons={"draft": "edit"}, variant={"draft": "info"})
+
+            class Meta:
+                model = Product
+
+        table = ProductsTable([ProductFactory(status="draft")])
+
+        span = cell(table, "status").select_one("span")
+        assert span.select_one("i")
+        assert "mvp-status-draft" in span["class"]
+        assert span["aria-label"] == "Draft"
+
+    def test_a_boolean_maps_only_what_is_given(self, db):
+        class ProductsTable(tables.Table):
+            is_featured = IconColumn(icons={True: "check"})
+
+            class Meta:
+                model = Product
+
+        table = ProductsTable(
+            [ProductFactory(is_featured=True), ProductFactory(is_featured=False)]
+        )
+
+        assert cell(table, "is_featured", 0).select_one("i")
+        assert not cell(table, "is_featured", 1).select_one("i")
+
+    def test_the_icon_is_hidden_from_assistive_technology(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"})
+
+        span = cell(table).select_one("span")
+        assert span.select_one("i")["aria-hidden"] == "true"
+        assert span["role"] == "img"
+
+    def test_the_name_and_tooltip_are_the_label_string(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"}, label="Free")
+
+        span = cell(table).select_one("span")
+        assert span["aria-label"] == span["title"] == "Free"
+
+    def test_the_label_may_be_a_mapping_of_stored_values(self):
+        table = icon_table(
+            [{"value": "open"}],
+            icons={"open": "unlock"},
+            label={"open": "Free to read"},
+        )
+
+        assert cell(table).select_one("span")["aria-label"] == "Free to read"
+
+    def test_the_label_may_be_a_callable_of_value_record_and_table(self):
+        table = icon_table(
+            [{"value": "open", "n": 7}],
+            icons={"open": "unlock"},
+            label=lambda value, record: f"{value} {record['n']}",
+        )
+
+        assert cell(table).select_one("span")["aria-label"] == "open 7"
+
+    def test_without_a_label_the_name_is_the_displayed_value(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"})
+
+        assert cell(table).select_one("span")["aria-label"] == "open"
+
+    def test_without_a_label_a_fixed_icon_is_named_by_the_heading(self):
+        table = icon_table([{"x": 1}], icon="view", verbose_name="Open sample")
+
+        assert cell(table).select_one("span")["aria-label"] == "Open sample"
+
+    def test_a_label_with_markup_is_escaped_in_the_name_and_the_tooltip(self):
+        table = icon_table(
+            [{"value": "open"}], icons={"open": "unlock"}, label='"><b>x</b>'
+        )
+
+        markup = str(table.rows[0].get_cell("value"))
+        assert "<b>" not in markup
+        assert cell(table).select_one("span")["title"] == '"><b>x</b>'
+
+    def test_a_displayed_value_with_markup_is_escaped(self):
+        table = icon_table([{"value": "<b>x</b>"}], icons={"<b>x</b>": "unlock"})
+
+        assert "<b>" not in str(table.rows[0].get_cell("value"))
+
+    def test_a_variant_constant_gives_the_text_class(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open", variant="success")
+
+        assert "text-success" in cell(table).select_one("span")["class"]
+
+    def test_a_variant_mapping_is_read_by_the_stored_value(self):
+        table = icon_table(
+            [{"value": "open"}, {"value": "shut"}],
+            icons={"open": "unlock", "shut": "lock"},
+            variant={"open": "success", "shut": "error"},
+        )
+
+        assert "text-error" in cell(table, row=1).select_one("span")["class"]
+
+    def test_a_variant_callable_is_asked_for_each_row(self):
+        table = icon_table(
+            [{"value": "open"}],
+            icons={"open": "unlock"},
+            variant=lambda value: "warning" if value == "open" else None,
+        )
+
+        assert "text-warning" in cell(table).select_one("span")["class"]
+
+    def test_no_variant_gives_no_text_class(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        classes = cell(table).select_one("span")["class"]
+        assert not [name for name in classes if name.startswith("text-")]
+
+    @pytest.mark.parametrize("size", ["sm", "md", "lg"])
+    def test_the_size_is_a_class(self, size):
+        table = icon_table([{"x": 1}], icon="view", label="Open", size=size)
+
+        assert f"mvp-icon-cell-{size}" in cell(table).select_one("span")["class"]
+
+    def test_the_default_size_is_md(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        assert "mvp-icon-cell-md" in cell(table).select_one("span")["class"]
+
+    def test_an_icon_chosen_by_value_carries_the_value_class(self):
+        table = icon_table([{"value": "in_review"}], icons={"in_review": "unlock"})
+
+        assert "mvp-value-in-review" in cell(table).select_one("span")["class"]
+
+    def test_a_fixed_icon_carries_no_value_class(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        classes = cell(table).select_one("span")["class"]
+        assert not [name for name in classes if name.startswith("mvp-value")]
+
+    def test_linkify_makes_the_icon_the_link(self):
+        table = icon_table(
+            [{"value": "open"}],
+            icons={"open": "unlock"},
+            linkify=lambda: "/samples/1/",
+        )
+
+        link = cell(table).select_one("a")
+        assert link["href"] == "/samples/1/"
+        assert link.select_one("span i")
+
+    def test_an_empty_linkify_result_with_empty_values_leaves_the_cell_empty(self):
+        table = icon_table(
+            [{"value": ""}],
+            icons={"": "unlock"},
+            empty_values=(None, ""),
+            linkify=lambda value: None,
+        )
+
+        assert not cell(table).select_one("i")
+
+    def test_the_cell_and_heading_are_centred_and_shrink(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        column = table.columns["value"]
+        for part in (column.attrs["td"], column.attrs["th"]):
+            assert sorted(part["class"].split()) == ["mvp-col-shrink", "text-center"]
+
+    def test_the_developers_classes_are_added_and_their_alignment_wins(self):
+        table = icon_table(
+            [{"x": 1}],
+            icon="view",
+            label="Open",
+            attrs={"td": {"class": "text-end mine", "data-x": "1"}},
+        )
+
+        td = table.columns["value"].attrs["td"]
+        assert sorted(td["class"].split()) == ["mine", "mvp-col-shrink", "text-end"]
+        assert td["data-x"] == "1"
+
+    def test_the_export_is_the_label(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"}, label="Free")
+
+        assert next(table.as_values()) == ["Value"]
+        assert list(table.as_values())[1] == ["Free"]
+
+    def test_the_export_without_a_label_is_the_displayed_value(self):
+        table = icon_table([{"value": "open"}], icons={"open": "unlock"})
+
+        assert list(table.as_values())[1] == ["open"]
+
+    def test_the_export_is_never_markup(self):
+        table = icon_table([{"x": 1}], icon="view", label="Open")
+
+        assert "<" not in list(table.as_values())[1][0]
+
+    @pytest.mark.parametrize("silently", [True, False])
+    def test_an_unknown_icon_behaves_as_django_easy_icons_is_configured(
+        self, settings, silently
+    ):
+        settings.EASY_ICONS_FAIL_SILENTLY = silently
+        table = icon_table([{"x": 1}], icon="no-such-icon", label="Open")
+
+        if silently:
+            assert not cell(table).select_one("i")
+        else:
+            with pytest.raises(IconNotFoundError):
+                cell(table)
