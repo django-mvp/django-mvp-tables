@@ -115,17 +115,6 @@
   --mvp-table-shade-y: 0 1px 2px 0 var(--mvp-table-shade);
 }
 
-/* A table that fills the page is on the page's own ground, toolbar and pager
-   included, and the lines between them are the weight of a row's. */
-.mvp-table-page .mvp-table-region {
-  --color-base-100: var(--root-bg);
-}
-
-.mvp-table-page :is(.mvp-table-toolbar, .mvp-table-pager) {
-  background-color: var(--root-bg);
-  border-color: color-mix(in oklch, var(--color-base-content) 5%, #0000);
-}
-
 /* A row lights up under the pointer, so the eye can follow it across a table
    wider than the screen. */
 .mvp-table-region tbody tr:not(.mvp-table-filler):hover,
@@ -199,57 +188,6 @@
     white-space: nowrap;
   }
 }
-
-/* The band above a full-page table (<c-mvp-tables.toolbar>). One wrapping
-   row, placed by order: the title, the controls when the panel is closed, the
-   toggle, then a break, the panel and the controls when it is open. Closing
-   the panel hands its whole row to the table, and the controls stay. */
-.mvp-table-toolbar-title {
-  order: 1;
-}
-
-.mvp-table-toolbar-end {
-  order: 3;
-}
-
-.mvp-table-toolbar-break {
-  order: 4;
-  flex-basis: 100%;
-  height: 0;
-  margin-bottom: -0.5rem;
-}
-
-.mvp-table-toolbar-panel {
-  order: 5;
-  flex-basis: 100%;
-}
-
-@media (width >= 48rem) {
-  .mvp-table-toolbar-panel {
-    flex-basis: 0;
-  }
-}
-
-.mvp-table-toolbar-controls {
-  order: 6;
-}
-
-.mvp-table-toolbar-controls.mvp-table-toolbar-controls-closed {
-  order: 2;
-}
-
-/* The title shares the bar with the result count, so it takes only its own
-   width. */
-.mvp-table-title {
-  width: auto;
-}
-
-/* No gap between the bands of a full-page table: the toolbar, the table and
-   the pager meet, and only the table between them scrolls. */
-.mvp-table-layout {
-  gap: 0;
-}
-
 
 /* The table layout (<c-mvp-tables.table>). It draws the table's shape and
    nothing round it: no background, border, radius or shadow. Whatever it is
@@ -529,4 +467,50 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+
+/* The table page (table_view.html) puts the table in a card. With
+   table_fit = "screen" the page is a fill page with a margin round the card,
+   so the card takes exactly the height under the app header: the page never
+   scrolls, and the card's rows do, with the heading row and the pager in
+   sight. With "content" the card is as tall as its rows and the page scrolls. */
+.mvp-table-page-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.mvp-table-page-screen {
+  padding: 1rem;
+}
+
+@media (width >= 48rem) {
+  .mvp-table-page-screen {
+    padding: 1.5rem;
+  }
+}
+
+.mvp-table-page-screen .mvp-table-page-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mvp-table-page-screen .mvp-table-page-card {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The fill page (table_view_fill.html) puts the table straight on the page,
+   meeting the shell's edges and taking all the height under the app header. */
+.mvp-table-page-fill .mvp-table-page-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mvp-table-page-fill .mvp-table > .mvpl {
+  height: 100%;
 }

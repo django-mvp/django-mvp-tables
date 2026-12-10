@@ -38,6 +38,19 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
 
     base_template_name = "table_view.html"
     page_type = "table"
+    page_class = "mvp-table-page"
+    #: A table is as wide as the page allows: its columns need the room.
+    page_width = "full"
+    #: Where the filters that are not in the toolbar sit: ``"drawer"`` keeps
+    #: them in a drawer over the table, opened from the Filters button, and
+    #: ``"beside"`` puts them in a column next to the table on a wide screen.
+    table_filters_as = "drawer"
+    #: How the table page meets the height of the screen: ``"screen"`` fits
+    #: the whole card inside the screen under the app header, so the page
+    #: never scrolls and only the rows do, with the heading row and the pager
+    #: in sight; ``"content"`` lets the card be as tall as its rows, so the
+    #: page scrolls and the table never does.
+    table_fit = "screen"
 
     def __init_subclass__(cls, **kwargs):
         """Refuse ``order_by`` on the view as the class is defined.
@@ -161,6 +174,10 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
             ]
             for name in self.dropped_filters:
                 del filterset.filters[name]
+            # The page also draws the create form, and a model's field is
+            # named alike in both forms: without a prefix of its own the two
+            # would share an element id.
+            filterset.form.auto_id = "id_filter_%s"
         return filterset
 
     def get_context_data(self, **kwargs):
@@ -174,6 +191,8 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         context = super().get_context_data(**kwargs)
         table = context["table"]
         context["table_sort"] = self.request.GET.get(table.prefixed_order_by_field, "")
+        context["table_filters_as"] = self.table_filters_as
+        context["table_fit"] = self.table_fit
         # A table with pagination turned off has no page, and then neither does
         # the view.
         page = getattr(table, "page", None)

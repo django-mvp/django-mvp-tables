@@ -63,3 +63,6 @@ env.bak/
 venv.bak/
 
 dist
+
+# The demo documentation build, made by manage.py build_docs.
+demo/docs/_build/

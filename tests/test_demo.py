@@ -33,22 +33,76 @@ class TestSignIn:
         assert "_auth_user_id" in client.session
 
 
-class TestOverviewPage:
-    def test_it_responds(self, client, db) -> None:
-        assert client.get(reverse("overview")).status_code == 200
+@pytest.fixture
+def signed_in_client(client, django_user_model):
+    """The test client, signed in as the standard user."""
+    client.force_login(
+        django_user_model.objects.create_user(
+            username="regular.user@example.com", password="password"
+        )
+    )
+    return client
 
-    def test_the_shell_wraps_it(self, overview_page: str) -> None:
-        # A template that fails to extend the shell still returns 200.
-        assert 'aria-label="Main navigation"' in overview_page
 
-    def test_the_sidebar_links_the_pages_that_exist(self, overview_page: str) -> None:
-        sidebar = overview_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
-        assert f'href="{reverse("overview")}"' in sidebar
+@pytest.fixture
+def table_demo_page(signed_in_client) -> str:
+    """The single-table demo page, fetched signed in."""
+    ProductFactory.create_batch(3)
+    return signed_in_client.get(reverse("djangotables2")).content.decode()
 
 
 @pytest.mark.django_db
-class TestOverviewPageInABrowser:
+class TestTableDemoPage:
+    def test_the_shell_wraps_it(self, table_demo_page: str) -> None:
+        # A template that fails to extend the shell still returns 200.
+        assert 'aria-label="Main navigation"' in table_demo_page
+
+    def test_the_sidebar_links_the_demo_pages(self, table_demo_page: str) -> None:
+        sidebar = table_demo_page.split('aria-label="Main navigation"', 1)[1]
+        sidebar = sidebar.split("</nav>", 1)[0]
+        for name in ("djangotables2", "table-multiple"):
+            assert f'href="{reverse(name)}"' in sidebar
+
+    def test_a_choice_is_kept_in_the_session_and_reset_clears_it(
+        self, signed_in_client
+    ) -> None:
+        client = signed_in_client
+        client.get(reverse("djangotables2"), {"fit": "content"})
+        kept = client.get(reverse("djangotables2")).context["table_fit"]
+        client.get(reverse("djangotables2"), {"reset": "1"})
+        reset = client.get(reverse("djangotables2")).context["table_fit"]
+
+        assert (kept, reset) == ("content", "screen")
+
+    def test_a_configure_request_from_htmx_is_answered_with_the_page_itself(
+        self, signed_in_client
+    ) -> None:
+        client = signed_in_client
+        response = client.get(
+            reverse("djangotables2"),
+            {"rows": "none"},
+            headers={"HX-Request": "true", "X-Table-Demo": "1"},
+        )
+
+        assert response.status_code == 200
+        assert len(response.context["table"].rows) == 0
+
+
+@pytest.mark.django_db
+class TestTableDemoPageIds:
+    @pytest.mark.parametrize("choices", [{}, {"filters": "beside"}])
+    def test_no_id_repeats(self, signed_in_client, choices) -> None:
+        ProductFactory.create_batch(3)
+        signed_in_client.get(reverse("djangotables2"), choices)
+
+        page = signed_in_client.get(reverse("djangotables2")).content.decode()
+
+        ids = re.findall(r'\sid="([^"]+)"', page)
+        assert sorted({found for found in ids if ids.count(found) > 1}) == []
+
+
+@pytest.mark.django_db
+class TestTableDemoPageInABrowser:
     # Only what a real browser can measure belongs here. A check that works on
     # rendered HTML goes in the class above, which cannot skip.
 
@@ -59,7 +113,7 @@ class TestOverviewPageInABrowser:
         errors: list[str] = []
         page.on("pageerror", lambda exception: errors.append(str(exception)))
 
-        page.goto(live_server.url + reverse("overview"))
+        page.goto(live_server.url + reverse("djangotables2"))
 
         assert errors == []
 
@@ -108,7 +162,7 @@ class TestMultipleTablesPage:
 
     def test_the_sidebar_links_it(self, multiple_page: str) -> None:
         sidebar = multiple_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
+        sidebar = sidebar.split("</nav>", 1)[0]
         assert f'href="{reverse("table-multiple")}"' in sidebar
 
     def test_no_id_repeats(self, multiple_page: str) -> None:

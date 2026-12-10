@@ -1,0 +1,82 @@
+{% extends demo_base %}
+{% load static %}
+{% comment %}
+  The table view with a Configure form in the header. The form sends its
+  choices to the view, which keeps them and hands each one to the table here:
+  a part is left out by emptying its block, and the toolbar's own attributes
+  turn its search and filters off.
+{% endcomment %}
+{% block app.navbar.end %}
+  {{ block.super }}
+  <button type="button" class="btn btn-sm btn-primary" onclick="demo_configure.show()"
+          >Configure</button>
+  {# Sent to the end of <body>, outside the header, and outside the content the form swaps, so it stays open as the page changes. #}
+  <c-portal to="body">
+    <link rel="stylesheet" href="{% static 'demo/configure.css' %}">
+    <form method="get"
+          hx-get="{% url 'djangotables2' %}"
+          hx-trigger="change"
+          hx-target="main"
+          hx-swap="innerHTML"
+          hx-headers='{"X-Table-Demo": "1"}'>
+      <c-modal id="demo_configure" placement="end" closable>
+        <c-modal.header title="Configure this table view" />
+        <c-modal.body>
+          <p class="text-sm text-base-content/70 mb-4" >Each change updates the table
+             at once. These choices are for the demo only.</p>
+          {% for section in demo_sections %}
+            <section class="demo-section">
+              <h3>{{ section.title }}</h3>
+              {% for option in section.options %}
+                {% if option.toggle %}
+                  <label class="demo-option demo-option-toggle">
+                    <span class="demo-option-label">{{ option.label }}</span>
+                    <input type="hidden" name="{{ option.name }}" value="off">
+                    <input type="checkbox" name="{{ option.name }}" value="on"
+                           class="toggle toggle-primary toggle-sm" {% if option.on %}
+                           checked{% endif %}>
+                  </label>
+                {% else %}
+                  <div class="demo-option" role="radiogroup"
+                       aria-label="{{ option.label }}" >
+                    <span class="demo-option-label">{{ option.label }}</span>
+                    <div class="join">
+                      {% for choice in option.choices %}
+                        <input type="radio" name="{{ option.name }}"
+                               value="{{ choice.value }}" class="join-item btn btn-sm"
+                               aria-label="{{ choice.label }}" {% if choice.checked %}
+                               checked{% endif %}>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </section>
+          {% endfor %}
+        </c-modal.body>
+        <c-modal.footer>
+          <a href="?reset=1" class="btn btn-sm btn-ghost">Reset to defaults</a>
+        </c-modal.footer>
+      </c-modal>
+    </form>
+  </c-portal>
+{% endblock app.navbar.end %}
+{% block page.title_bar %}
+  {% if demo_config.title_bar == "on" %}<c-mvp-tables.table.title-bar />{% endif %}
+{% endblock page.title_bar %}
+{% block page.toolbar %}
+  {% if demo_config.toolbar == "on" %}
+    <c-mvp-tables.table.toolbar :search="demo_config.search == 'on'"
+                                :filter="demo_filter" >
+      {% if demo_config.buttons == "on" %}
+        <c-slot name="actions">
+          <c-button icon="table" text="Columns" size="sm" type="button" />
+          <c-button icon="export" text="Export" size="sm" href="#" />
+        </c-slot>
+      {% endif %}
+    </c-mvp-tables.table.toolbar>
+  {% endif %}
+{% endblock page.toolbar %}
+{% block page.pager %}
+  {% if demo_config.pager == "on" %}<c-mvp-tables.table.pager />{% endif %}
+{% endblock page.pager %}

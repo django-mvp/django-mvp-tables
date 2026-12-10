@@ -1,12 +1,9 @@
 {% extends "table_view.html" %}
 {% comment %}
-  A page that filters with the table component placed in its list region. The
-  page's own toolbar and side area are emptied, so the component's bare title
-  bar, toolbar and pager are the only ones, each filling itself from the page.
+  A page that filters with the table component's parts declared by hand, in an
+  order other than the page's own, each filling itself from the page.
 {% endcomment %}
-{% block page.side %}{% endblock page.side %}
-{% block page.toolbar %}{% endblock page.toolbar %}
-{% block page.content %}
+{% block page.table %}
   <c-mvp-tables.table :table="table" label="Products">
     <c-mvp-tables.table.pager />
     <c-mvp-tables.table.toolbar />
@@ -14,5 +11,4 @@
       <c-slot name="actions"><c-button size="sm" text="Export" href="#" /></c-slot>
     </c-mvp-tables.table.title-bar>
   </c-mvp-tables.table>
-{% endblock page.content %}
-{% block page.footer %}{% endblock page.footer %}
+{% endblock page.table %}

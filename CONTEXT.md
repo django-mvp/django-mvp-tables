@@ -28,9 +28,10 @@ ordering and its row data. This package draws a table and never defines one.
 _Avoid_: grid, datatable.
 
 **Table page**:
-A page whose results are a table rather than a list of rows: the toolbar and
-filter panel django-mvp draws for a list page, the table in a region that
-scrolls on its own, and the pager. One table per page.
+A page whose results are a table: django-mvp's standard page with one table
+component as its content, in a card (`table_view.html`) or filling the page
+(`table_view_fill.html`). `table_fit` says whether the card fits the screen or
+grows with its rows. One table per page.
 _Avoid_: table view (that is the class, below), grid page.
 
 **Table view**:
@@ -74,8 +75,7 @@ _Avoid_: header, heading (the heading row is the table's column headings).
 **Toolbar**:
 In django-mvp, the band of search, filters and the filters applied above a
 list. As a part of the table component it is the same band, drawn inside the
-component with the Filters toggle at its end. It is not
-`c-mvp-tables.toolbar`, the band above a full-page table.
+component with the Filters toggle at its end.
 _Avoid_: filter bar.
 
 **Filter panel**:

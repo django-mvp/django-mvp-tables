@@ -13,7 +13,6 @@ from pathlib import Path
 import django_filters
 import django_tables2 as tables
 import pytest
-from django.urls import reverse
 from django.utils.translation import override
 from mvp.config import MVP_CONFIG
 from mvp.filters import SearchFilter
@@ -109,49 +108,96 @@ class TestTableArea:
 
 class TestTableViewTemplate:
     @pytest.mark.django_db
-    def test_renders_as_a_filled_page(self, rf, product):
-        html = _render_table_view(rf)
-        assert "mvp-page-fill" in html
-
-    @pytest.mark.django_db
-    def test_action_bar_carries_the_page_title(self, rf, product):
-        html = _render_table_view(rf)
-        soup = _beautiful_soup()(html, "html.parser")
-        title = soup.find(class_="page-title")
-        assert title is not None
-        assert "Products" in title.get_text()
-
-    @pytest.mark.django_db
-    def test_the_app_footer_is_empty_on_a_table_view(self, rf, product):
-        html = _render_table_view(rf)
-        soup = _beautiful_soup()(html, "html.parser")
-        assert soup.find("footer") is None
-
-    @pytest.mark.django_db
-    def test_the_heading_is_a_plain_heading(self, rf, product):
+    def test_the_title_and_the_count_are_in_the_title_bar(self, rf, product):
         soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-        headings = soup.find_all("h1")
-        assert len(headings) == 1
-        assert "Products" in headings[0].get_text()
-        assert headings[0].find_parent("nav", class_="mvp-crumbs") is None
+
+        bar = soup.select_one(".mvp-table-title-bar")
+        assert len(soup.find_all("h2")) == 1
+        assert bar.find("h2") is not None
+        assert bar.select_one(".mvp-table-count") is not None
+        assert soup.find(class_="page-title") is None
 
     @pytest.mark.django_db
-    def test_the_title_bar_is_the_only_row_above_the_table(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-        bar = soup.find(class_="page-title")
-        assert bar is not None
-        assert bar.find("h1") is not None
-        trail = soup.find("nav", class_="mvp-crumbs")
-        assert trail is not None
-        assert trail.find_parent(class_="mvp-header") is not None, (
-            "the page body draws no trail of its own — the app header has it"
+    @pytest.mark.parametrize(
+        ("fit", "fills_the_screen"), [("screen", True), ("content", False)]
+    )
+    def test_table_fit_decides_whether_the_page_fills_the_screen(
+        self, rf, product, fit, fills_the_screen
+    ):
+        soup = _beautiful_soup()(_render_table_view(rf, table_fit=fit), "html.parser")
+
+        assert (soup.find(class_="mvp-page-fill") is not None) is fills_the_screen
+        # The panel's own footer is not the shell's.
+        shell_footers = [
+            footer
+            for footer in soup.find_all("footer")
+            if footer.find_parent(class_="mvp-table-filter-panel") is None
+        ]
+        assert bool(shell_footers) is not fills_the_screen
+
+    @pytest.mark.django_db
+    def test_the_table_is_in_a_card_and_the_fill_page_has_none(self, rf, product):
+        card = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        fill = _beautiful_soup()(
+            _render_table_view(rf, template_name="table_view_fill.html"), "html.parser"
         )
 
+        assert card.select_one(".mvp-table-page-card .mvp-table") is not None
+        assert fill.select_one(".mvp-table-page-card") is None
+        assert fill.select_one(".mvp-table-page-fill .mvp-table") is not None
+
     @pytest.mark.django_db
-    def test_toolbar_carries_the_result_count(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-        summary = soup.find(class_="mvp-table-toolbar").find(class_="mvp-list-summary")
-        assert "1" in summary.get_text().split()
+    @pytest.mark.parametrize(
+        ("filters_as", "behaviour"), [("drawer", "overlay"), ("beside", "auto")]
+    )
+    def test_table_filters_as_decides_where_the_filter_panel_sits(
+        self, rf, product, filters_as, behaviour
+    ):
+        html = _render_table_view(rf, table_filters_as=filters_as)
+
+        panel = _beautiful_soup()(html, "html.parser").select_one(
+            ".mvp-table-filter-panel"
+        )
+        assert panel["data-mvpl-behavior"] == behaviour
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        ("block", "part"),
+        [
+            ("page.title_bar", ".mvp-table-title-bar"),
+            ("page.toolbar", ".mvp-table-toolbar"),
+            ("page.pager", ".mvp-table-pager"),
+        ],
+    )
+    def test_emptying_a_parts_block_leaves_the_part_out(self, rf, product, block, part):
+        ProductFactory.create_batch(4)
+        kept = _render_table_view(
+            rf, template_name="tests/table_view_part_override.html", paginate_by=2
+        )
+        emptied = _render_table_view(
+            rf,
+            template_name="tests/table_view_part_override.html",
+            paginate_by=2,
+            extra_context={"override": block},
+        )
+
+        assert _beautiful_soup()(kept, "html.parser").select_one(part) is not None
+        assert _beautiful_soup()(emptied, "html.parser").select_one(part) is None
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "block", ["replace.title_bar", "replace.table", "replace.table_container"]
+    )
+    def test_a_project_can_replace_a_block_and_keep_the_rest(self, rf, product, block):
+        html = _render_table_view(
+            rf,
+            template_name="tests/table_view_part_override.html",
+            extra_context={"override": block},
+        )
+
+        soup = _beautiful_soup()(html, "html.parser")
+        assert soup.find(id="replacement") is not None
+        assert soup.find(class_="mvp-table-page-region") is not None
 
     @pytest.mark.django_db
     def test_pagination_bar_carries_the_range_being_shown(self, rf, product):
@@ -225,51 +271,6 @@ class TestTableViewTemplate:
         cell = soup.find("tfoot").find("td")
         assert "text-end" in cell.get("class", []), "DecimalField, so trailing"
         assert "mvp-col-nowrap" in cell.get("class", [])
-
-    @pytest.mark.django_db
-    def test_project_can_override_every_named_block(self, rf, product):
-        html = _render_table_view(
-            rf, template_name="tests/table_view_block_override.html"
-        )
-
-        assert "mvp-page-fill" in html, "the shell wrapper survives the bypass"
-        for marker in (
-            "override-header",
-            "override-title",
-            "override-actions",
-            "override-content",
-            "override-footer",
-        ):
-            assert marker in html
-
-        assert 'role="region"' not in html, "the default table area is gone"
-
-    @pytest.mark.django_db
-    def test_project_can_override_the_content_wrapper(self, rf, product):
-        html = _render_table_view(
-            rf, template_name="tests/table_view_content_wrapper_override.html"
-        )
-        assert "override-content-wrapper" in html
-        assert "mvp-page-fill" in html, "the shell wrapper survives the bypass"
-        assert 'role="region"' not in html, "the default table area is gone"
-
-
-class TestTheTablePageNamesItsParts:
-    """The page and its pager carry classes of their own, which the packaged
-    stylesheet paints from and a project's stylesheet can select on."""
-
-    @pytest.mark.django_db
-    def test_the_filled_page_is_marked_as_a_table_page(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-        page = soup.find(class_="mvp-page-fill")
-        assert "mvp-table-page" in page["class"]
-
-    @pytest.mark.django_db
-    def test_the_pagination_bar_is_marked_as_the_table_pager(self, rf, product):
-        ProductFactory.create_batch(4)
-        html = _render_table_view(rf, paginate_by=2)
-        soup = _beautiful_soup()(html, "html.parser")
-        assert "mvp-table-pager" in soup.find(class_="mvp-list-footer")["class"]
 
 
 class TestColumnBehaviourClasses:
@@ -389,34 +390,6 @@ class TestTheFilterFormKeepsTheColumnSort:
 
         inputs = self._sort_inputs(html, name="products-sort")
         assert [i["value"] for i in inputs] == ["price"]
-
-
-class TestCustomToolbarDemoPage:
-    def _get(self, client, query=""):
-
-        response = client.get(reverse("table-custom-toolbar") + query)
-        assert response.status_code == 200
-        return response
-
-    @pytest.mark.django_db
-    def test_its_filterset_fields_are_drawn_in_the_panel(self, client, product):
-        soup = _beautiful_soup()(self._get(client).content.decode(), "html.parser")
-
-        form = soup.find(id=TOOLBAR_PANEL).find("form", id="filterForm")
-        panel = soup.find(id="filters")
-        for name in ("q", "status", "priority"):
-            assert form.find(attrs={"name": name}) is not None, name
-            assert panel.find(attrs={"name": name}) is None, name
-
-    @pytest.mark.django_db
-    def test_its_search_narrows_the_table(self, client):
-        ProductFactory(name="Brass lamp")
-        ProductFactory(name="Oak chair")
-
-        response = self._get(client, "?q=lamp")
-
-        rows = [row.record.name for row in response.context["table"].rows]
-        assert rows == ["Brass lamp"]
 
 
 class TestInferredAlignment:
@@ -642,62 +615,7 @@ class TestFalseyColumnHeading:
         assert heading.find("a") is not None
 
 
-TOOLBAR_PANEL = "mvpTableToolbarPanel"
-
-
-class TestTableToolbar:
-    @pytest.mark.django_db
-    def test_the_toggle_names_the_panel_it_opens_and_closes(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        toggle = soup.find("button", attrs={"aria-controls": TOOLBAR_PANEL})
-        assert toggle is not None
-        assert soup.find(id=TOOLBAR_PANEL) is not None
-
-    @pytest.mark.django_db
-    def test_search_is_inside_the_panel(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        panel = soup.find(id=TOOLBAR_PANEL)
-        assert panel.find(attrs={"name": "q"}) is not None
-
-    @pytest.mark.django_db
-    def test_the_add_action_ends_the_toolbar_row_and_stays_when_the_panel_closes(
-        self, rf, product
-    ):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        create = soup.find("a", href="/products/create/")
-        controls = create.find_parent(class_="mvp-table-toolbar-controls")
-        assert controls is not None
-        assert controls.find_all(["a", "button"])[-1] is create
-        assert create.find_parent(class_="mvp-table-toolbar-bar") is None
-        assert create.find_parent(id=TOOLBAR_PANEL) is None
-
-    @pytest.mark.django_db
-    def test_page_actions_holds_the_add_action(self, rf, product):
-        html = _render_table_view(
-            rf,
-            template_name="tests/table_view_part_override.html",
-            extra_context={"override": "page.actions"},
-        )
-        soup = _beautiful_soup()(html, "html.parser")
-
-        override = soup.find(id="override")
-        assert override.find_parent(class_="mvp-table-toolbar-controls") is not None
-        assert soup.find("a", href="/products/create/") is None
-
-    @pytest.mark.django_db
-    def test_a_page_can_keep_the_add_action_and_put_its_own_after_it(self, rf, product):
-        html = _render_table_view(
-            rf, template_name="tests/table_view_action_after_add.html"
-        )
-        soup = _beautiful_soup()(html, "html.parser")
-
-        controls = soup.find(class_="mvp-table-toolbar-controls")
-        links = [a.get("id") or a["href"] for a in controls.find_all("a")]
-        assert links[-2:] == ["/products/create/", "after-add"]
-
+class TestTableCreateDialog:
     @pytest.mark.django_db
     def test_the_create_dialog_is_drawn_once_on_an_empty_table(self, rf):
 
@@ -708,204 +626,8 @@ class TestTableToolbar:
         empty = soup.find("tbody").find(class_="mvp-list-empty")
         assert "createModal.showModal()" in str(empty.find("button"))
 
-    @pytest.mark.django_db
-    def test_the_add_action_alone_draws_no_panel(self, rf, product):
-        html = _render_table_view(rf, filterset_class=None)
-        soup = _beautiful_soup()(html, "html.parser")
 
-        assert soup.find("a", href="/products/create/") is not None
-        assert soup.find(id=TOOLBAR_PANEL) is None
-
-    @pytest.mark.django_db
-    def test_a_view_with_nothing_to_put_in_the_panel_has_no_panel_or_toggle(
-        self, rf, product
-    ):
-        html = _render_table_view(rf, filterset_class=None, show_create_action=False)
-        soup = _beautiful_soup()(html, "html.parser")
-
-        assert soup.find(class_="mvp-table-toolbar").find("h1") is not None
-        assert soup.find(id=TOOLBAR_PANEL) is None
-        assert soup.find("button", attrs={"aria-controls": TOOLBAR_PANEL}) is None
-
-    @pytest.mark.django_db
-    def test_an_applied_search_is_drawn_with_a_link_that_removes_it(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf, query="?q=lamp"), "html.parser")
-
-        refinements = soup.find(id=TOOLBAR_PANEL).find(class_="mvp-list-refinements")
-        assert refinements.find("a", href="/products/") is not None
-
-    @pytest.mark.django_db
-    def test_the_bar_says_how_many_filters_are_applied(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf, query="?q=lamp"), "html.parser")
-
-        note = soup.find(class_="mvp-table-toolbar-note")
-        assert "1" in note.get_text().split()
-        assert note.find_parent(id=TOOLBAR_PANEL) is None, (
-            "it shows with the panel closed"
-        )
-
-    @pytest.mark.django_db
-    def test_the_toolbar_fields_are_in_the_panels_filter_form(self, rf, product):
-        html = _render_table_view(rf, toolbar_filters=["q", "status"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        form = soup.find(id=TOOLBAR_PANEL).find("form", id="filterForm")
-        assert form.find(attrs={"name": "q"}) is not None
-        assert form.find(attrs={"name": "status"}) is not None
-        assert soup.find(id="filters").find(attrs={"name": "status"}) is None
-
-    @pytest.mark.django_db
-    def test_the_rest_of_the_filterset_is_in_the_filter_panel(self, rf, product):
-        html = _render_table_view(rf, toolbar_filters=["q", "status"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        panel = soup.find(id="filters")
-        assert panel.find(attrs={"name": "is_featured"}) is not None
-        assert panel.find_parent("form", id="filterForm") is None
-        assert panel.find(attrs={"name": "q"}) is None
-
-    @pytest.mark.django_db
-    def test_the_filters_button_is_a_control_and_stays_when_the_panel_closes(
-        self, rf, product
-    ):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        button = soup.find("button", attrs={"aria-controls": "filters"})
-        assert button.find_parent(class_="mvp-table-toolbar-controls") is not None
-        assert button.find_parent(id=TOOLBAR_PANEL) is None
-        assert button.find_parent(class_="mvp-table-toolbar-bar") is None
-
-    @pytest.mark.django_db
-    def test_a_filterset_drawn_whole_in_the_panel_has_no_filter_button(
-        self, rf, product
-    ):
-        html = _render_table_view(rf, toolbar_filters=["q", "status", "is_featured"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        assert soup.find(id="filters") is None
-        assert soup.find("button", attrs={"aria-controls": "filters"}) is None
-        assert soup.find(id=TOOLBAR_PANEL).find(attrs={"name": "is_featured"})
-
-    @pytest.mark.django_db
-    def test_an_applied_filter_is_a_chip_in_the_panel_after_the_form(self, rf, product):
-        html = _render_table_view(rf, query="?is_featured=true")
-        soup = _beautiful_soup()(html, "html.parser")
-
-        chips = soup.find(id=TOOLBAR_PANEL).find(class_="mvp-list-refinements")
-        assert chips.find("a", href="/products/") is not None
-        assert chips.find_parent("form") is None
-
-    @pytest.mark.django_db
-    def test_the_bar_says_nothing_when_no_filter_is_applied(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        assert soup.find(class_="mvp-table-toolbar-note") is None
-
-    @pytest.mark.django_db
-    def test_a_project_can_replace_each_part_of_the_toolbar(self, rf, product):
-        blocks = [
-            "page.toolbar",
-            "page.summary",
-            "page.controls",
-            "page.actions",
-            "page.panel",
-            "page.filters",
-            "page.refinements",
-        ]
-        failures = []
-        for block in blocks:
-            html = _render_table_view(
-                rf,
-                template_name="tests/table_view_part_override.html",
-                query="?q=product",
-                extra_context={"override": block},
-            )
-            soup = _beautiful_soup()(html, "html.parser")
-            if soup.find(id="override") is None:
-                failures.append(f"{block}: the replacement is not drawn")
-            if soup.find(attrs={"role": "region"}) is None:
-                failures.append(f"{block}: the table is gone")
-
-        assert not failures, failures
-
-
-class TestTableFilterPanel:
-    @pytest.mark.django_db
-    def test_the_panel_sits_beside_the_table_inside_the_filled_page(self, rf, product):
-        html = _render_table_view(rf, toolbar_filters=["q"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        panel = soup.find(id="filters")
-        layout = panel.find_parent(class_="mvp-page-layout")
-        assert layout.find_parent(class_="mvp-page-fill") is not None
-        assert layout.find(class_="mvp-page-main").find(attrs={"role": "region"})
-        assert panel.find_parent(class_="mvp-page-main") is None
-
-    @pytest.mark.django_db
-    def test_the_panel_holds_the_fields_the_toolbar_does_not(self, rf, product):
-        html = _render_table_view(rf, toolbar_filters=["q"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        panel = soup.find(id="filters")
-        assert panel.find(attrs={"name": "status"}) is not None
-        assert panel.find(attrs={"name": "is_featured"}) is not None
-        assert panel.find(attrs={"name": "q"}) is None
-        assert panel.find("form") is None
-
-    @pytest.mark.django_db
-    def test_the_panel_is_at_the_end_and_level_with_the_content(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-        panel = soup.find(id="filters")
-        assert panel["data-mvp-side-position"] == "end"
-        assert panel["data-mvp-side-align"] == "content"
-
-    @pytest.mark.django_db
-    def test_a_subclass_dict_reaches_the_panel(self, rf, product):
-        html = _render_table_view(rf, filter_panel_attrs={"position": "start"})
-        soup = _beautiful_soup()(html, "html.parser")
-
-        panel = soup.find(id="filters")
-        assert panel["data-mvp-side-position"] == "start"
-        assert panel["data-mvp-side-align"] == "title"
-
-    @pytest.mark.django_db
-    def test_a_filterset_drawn_whole_in_the_toolbar_has_no_panel_and_no_layout(
-        self, rf, product
-    ):
-        html = _render_table_view(rf, toolbar_filters=["q", "status", "is_featured"])
-        soup = _beautiful_soup()(html, "html.parser")
-
-        assert soup.find(id="filters") is None
-        assert soup.find(class_="mvp-page-layout") is None
-        assert soup.find(attrs={"role": "region"}) is not None
-
-    @pytest.mark.django_db
-    def test_the_filter_form_chips_pager_and_heading_row_refresh_the_panel(self, rf):
-        ProductFactory.create_batch(3, is_featured=True)
-
-        html = _render_table_view(rf, query="?is_featured=true", paginate_by=1)
-        soup = _beautiful_soup()(html, "html.parser")
-
-        swappers = [
-            soup.find("form", id="filterForm"),
-            soup.find(class_="mvp-list-refinements"),
-            soup.find(class_="mvp-list-footer"),
-            soup.find("thead"),
-        ]
-        for element in swappers:
-            assert element is not None
-            assert element["hx-select-oob"] == "#filters"
-
-    @pytest.mark.django_db
-    def test_a_subclass_id_names_the_panel_and_what_refreshes_it(self, rf, product):
-        html = _render_table_view(rf, filter_panel_id="refine")
-        soup = _beautiful_soup()(html, "html.parser")
-
-        assert soup.find(id="refine") is not None
-        assert soup.find("thead")["hx-select-oob"] == "#refine"
-        assert soup.find("button", attrs={"aria-controls": "refine"}) is not None
-
+class TestTableFilterPanelRefresh:
     @pytest.mark.django_db
     def test_clear_all_in_the_empty_table_refreshes_the_panel(self, rf):
         soup = _beautiful_soup()(
@@ -1054,55 +776,3 @@ class TestTablePageUpdatesInPlace:
 
         thead = _beautiful_soup()(html, "html.parser").find("thead")
         assert thead.get("hx-boost") is None
-
-
-@pytest.mark.django_db
-class TestTableTitleLayout:
-    @staticmethod
-    def _soup(rf, monkeypatch, layout):
-
-        if layout is not None:
-            monkeypatch.setitem(MVP_CONFIG["page_title"], "layout", layout)
-        return _beautiful_soup()(_render_table_view(rf), "html.parser")
-
-    def test_the_compact_layout_draws_the_heading_in_the_bar(
-        self, rf, monkeypatch, product
-    ):
-        soup = self._soup(rf, monkeypatch, None)
-
-        heading = soup.select_one(".mvp-table-toolbar h1")
-        assert heading.find_parent(class_="mvp-table-toolbar-bar") is not None
-        assert heading.find_parent(class_="mvp-table-toolbar-heading") is None
-
-    @pytest.mark.parametrize("layout", ["inline"])
-    def test_any_other_layout_draws_the_heading_above_the_bar(
-        self, rf, monkeypatch, product, layout
-    ):
-        soup = self._soup(rf, monkeypatch, layout)
-
-        heading = soup.select_one(".mvp-table-toolbar h1")
-        above = heading.find_parent(class_="mvp-table-toolbar-heading")
-        assert above is not None
-        assert heading.find_parent(class_="mvp-table-toolbar-bar") is None
-        assert above.find_next(class_="mvp-table-toolbar-bar") is not None
-
-    @pytest.mark.parametrize("layout", [None, "inline"])
-    def test_the_bar_keeps_the_result_summary_and_the_controls(
-        self, rf, monkeypatch, product, layout
-    ):
-        soup = self._soup(rf, monkeypatch, layout)
-
-        toolbar = soup.select_one(".mvp-table-toolbar")
-        bar = toolbar.select_one(".mvp-table-toolbar-bar")
-        assert bar.select_one(".mvp-list-summary") is not None
-        assert toolbar.select_one(
-            '.mvp-table-toolbar-controls a[href="/products/create/"]'
-        )
-
-    @pytest.mark.parametrize("layout", [None, "inline"])
-    def test_the_page_has_one_heading_whatever_the_layout(
-        self, rf, monkeypatch, product, layout
-    ):
-        soup = self._soup(rf, monkeypatch, layout)
-
-        assert len(soup.find_all("h1")) == 1

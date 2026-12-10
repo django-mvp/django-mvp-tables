@@ -3,12 +3,13 @@
 A developer gives a model a page that shows its records as a django-tables2 table, on a
 django-mvp list page. `MVPTableView` keeps the list page's filterset, search, toolbar, add button
 and pagination, and draws the results through django-tables2, with its column headings for
-sorting. The page fills the screen: a toolbar above, a scrolling region holding the table, and a
-pager below. A table author also gets classes that set how each column takes width and wraps, and
+sorting. The page draws one table component in a card: a title bar with the title and the row
+count, a toolbar, a scrolling region holding the table, and a pager below. The card fits the
+screen, or grows with its rows. A table author also gets classes that set how each column takes width and wraps, and
 alignment chosen from the model field behind each column.
 
 A user of the site reads the table without losing the column headings, sorts by a heading, searches
-and filters through the toolbar, and closes the toolbar to see more rows.
+and filters through the toolbar and the filter panel.
 
 ## User stories
 
@@ -28,8 +29,8 @@ class ProductTableView(MVPTableView):
 Search, filters and the add button appear when the view configures what they drive, as on a list
 page. Ordering belongs to the table class. Columns say how they take width and wrap by naming
 `mvp-col-*` classes in their `attrs`, and columns that identify the row are named in
-`Meta.row_headers`. Every part of the toolbar is a template block the developer can replace on its
-own.
+`Meta.row_headers`. Every part of the page (title bar, toolbar, pager, the table and its card) is a
+template block the developer can empty or replace on its own.
 
 **Acceptance scenarios**
 
@@ -61,16 +62,16 @@ own.
     columns' body cells are `<th scope="row">` keeping the column's `td` attributes, and the footer
     cell under each is a row header too. Naming a column the table lacks raises
     `ImproperlyConfigured` at render.
-11. **Given** a template extending `table_view.html` that overrides `page.actions` with its own
-    button and `{{ block.super }}`, **When** the page renders, **Then** the view's actions and the
-    add button are drawn where `block.super` is placed.
+11. **Given** a template extending `table_view.html` that overrides `page.toolbar` with a toolbar
+    whose `actions` slot holds a button, **When** the page renders, **Then** the button is drawn in
+    the toolbar before the Filters button and the add button stays in the title bar.
 
 ### US-2 — A user works through a long table
 
 A user opens a table page with more rows than fit the screen. The rows scroll inside the table's
-own region while the toolbar, the heading row, the footer row and the pager stay put. They sort by
-a column heading, search and filter without losing that order, page through, and close the
-toolbar's panel to give the rows more height. A table wider than the screen scrolls sideways
+own region while the title bar, the toolbar, the heading row, the footer row and the pager stay put.
+They sort by a column heading, search and filter without losing that order, and page through. A
+table wider than the screen scrolls sideways
 inside its region, and the row-header columns can stay in view while it does.
 
 **Acceptance scenarios**
@@ -85,11 +86,12 @@ inside its region, and the row-header columns can stay in view while it does.
    the keyboard.
 4. **Given** a column sort chosen from a heading, **When** the user searches or applies a filter,
    **Then** the order is kept: the filter form carries it under the table's own sort parameter.
-5. **Given** an open toolbar, **When** the user activates its close button, **Then** the filter form
-   and applied filters are hidden, the rows take the height, the Filters and add buttons move into
-   the bar, and the choice is remembered in the browser for the next table page.
-6. **Given** a closed toolbar with a search applied, **When** the page renders, **Then** the bar
-   says how many searches and filters are applied.
+5. **Given** a table page with `table_fit = "content"`, **When** the page renders, **Then** the
+   card is as tall as its rows, the window scrolls and the rows do not. With the default
+   `"screen"` the card takes the height under the app header.
+6. **Given** a filterset with fields the toolbar does not show, **When** the user opens the Filters
+   button, **Then** the filter panel opens as a drawer, or sits beside the rows when the view sets
+   `table_filters_as = "beside"`, and the button shows how many filters are applied.
 7. **Given** a table with no rows, **When** the page renders, **Then** the empty state is drawn
    between the heading and footer rows: the view's empty message with the create action where
    allowed, or a nothing-matches message with a link that clears the search and filters.
@@ -121,12 +123,15 @@ inside its region, and the row-header columns can stay in view while it does.
 | Name | Takes | Draws |
 |---|---|---|
 | `<c-mvp-tables.django-table>` | `table`, `class`, `label`, `role` (default `region`), and the empty state's `empty_state`, `refinements`, `clear_refinements_url`, `directory`, `create_form`, `model_info` (read from the page when not passed) | The focusable scroll region around a table, rows pinned top and bottom (`table-pin-rows`). Adding `table-pin-cols` to `class` keeps row-header columns in view |
-| `<c-mvp-tables.toolbar>` | slots `heading`, `title`, `actions`, `controls`, `note` and default; `heading_above`, `storage_key` (default `mvp-table-toolbar`), `class` | The bar and the panel a button opens and closes, the choice persisted under `storage_key` |
-| `table_view.html` | | The page. Blocks: `page.header`, `page.toolbar`, `page.title` (with `page.eyebrow`, `page.heading`, `page.lead`, `page.info`), `page.summary`, `page.controls`, `page.actions`, `page.panel`, `page.filters`, `page.side`, `page.refinements`, `page.content`, `page.footer` |
+| `table_view.html` | | The page: a card holding one `<c-mvp-tables.table>`. Its title is the title bar's, so `page.title` is empty. Blocks: `page.content` (the region swapped when the table changes), `page.table_container` (the card), `page.table` (the component), `page.title_bar`, `page.toolbar`, `page.pager`. Emptying a part's block leaves the part out |
+| `table_view_fill.html` | | The same table straight on the page with no card, meeting the shell's edges and filling the height. Chosen with `template_name` on the view |
 | `django_tables2/bootstrap5-mvp.html` | | The template pack. Usable on any table via `Meta.template_name` or `DJANGO_TABLES2_TEMPLATE` |
 
-The toolbar follows django-mvp's title layouts. In `compact`, the table page's default, the title
-is the start of the bar. In any other layout it is drawn above the bar.
+The view attributes `table_fit` (`"screen"`, the default, or `"content"`) and `table_filters_as`
+(`"drawer"`, the default, or `"beside"`) are published to the page as context values of the same
+names. `table_fit` is read by the page and ignored by `table_view_fill.html`. The title, the
+count, the toolbar, the filter panel and the pager are the table component's parts (FS-002), each
+filling itself from the page.
 
 ### Template tags (`{% load mvp_tables %}`)
 
@@ -151,9 +156,8 @@ shrink together is a contradiction the stylesheet does not settle.
 ### Styling hooks
 
 `mvp-table-page` (the page), `mvp-table-pager` (the pager bar), `mvp-table-over-top` and
-`mvp-table-over-side` (the region, while scrolled down or sideways). The page, toolbar, rows and
-pager share the page's background. A `<c-mvp-tables.django-table>` placed elsewhere takes
-`base-100`. The stylesheet `mvp_tables/tables.css` is sent to the page's `<head>` by the table
+`mvp-table-over-side` (the region, while scrolled down or sideways). The card gives the table
+`base-100`; with `table_view_fill.html` the table sits on the page's background. The stylesheet `mvp_tables/tables.css` is sent to the page's `<head>` by the table
 template itself.
 
 ## Decisions
@@ -177,13 +181,14 @@ template itself.
 ## Out of scope
 
 - Declaring columns, row data and sorting: django-tables2's own API, unchanged.
-- Search, filters, the shell and the page title: django-mvp's, used unchanged.
+- Search, filters and the shell: django-mvp's, used unchanged.
 - Models, migrations and URLs: the package has none.
 
 ## Code
 
 - `mvp_tables/views.py`, `mvp_tables/templatetags/mvp_tables.py`
-- `mvp_tables/templates/table_view.html`, `mvp_tables/templates/django_tables2/bootstrap5-mvp.html`,
+- `mvp_tables/templates/table_view.html`, `mvp_tables/templates/table_view_fill.html`,
+  `mvp_tables/templates/django_tables2/bootstrap5-mvp.html`,
   `mvp_tables/templates/cotton/mvp_tables/`
 - `mvp_tables/static/mvp_tables/tables.css`
 - Documentation: `README.md`

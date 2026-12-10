@@ -1,12 +1,10 @@
 {% extends "table_view.html" %}
 {% comment %}
-  A project replacing one part of a table page's toolbar and keeping the
-  rest. The view names the block to replace, so each is proved on its own.
+  A project replacing or emptying one block of a table page and keeping the
+  rest. The view names the block, so each is proved on its own.
 {% endcomment %}
-{% block page.toolbar %}{% if override == "page.toolbar" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.toolbar %}
-{% block page.summary %}{% if override == "page.summary" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.summary %}
-{% block page.controls %}{% if override == "page.controls" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.controls %}
-{% block page.actions %}{% if override == "page.actions" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.actions %}
-{% block page.panel %}{% if override == "page.panel" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.panel %}
-{% block page.filters %}{% if override == "page.filters" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.filters %}
-{% block page.refinements %}{% if override == "page.refinements" %}<div id="override">Override</div>{% else %}{{ block.super }}{% endif %}{% endblock page.refinements %}
+{% block page.title_bar %}{% if override == "page.title_bar" %}{% elif override == "replace.title_bar" %}<div id="replacement">Replaced</div>{% else %}{{ block.super }}{% endif %}{% endblock page.title_bar %}
+{% block page.toolbar %}{% if override == "page.toolbar" %}{% else %}{{ block.super }}{% endif %}{% endblock page.toolbar %}
+{% block page.pager %}{% if override == "page.pager" %}{% else %}{{ block.super }}{% endif %}{% endblock page.pager %}
+{% block page.table %}{% if override == "replace.table" %}<div id="replacement">Replaced</div>{% else %}{{ block.super }}{% endif %}{% endblock page.table %}
+{% block page.table_container %}{% if override == "replace.table_container" %}<div id="replacement">Replaced</div>{% else %}{{ block.super }}{% endif %}{% endblock page.table_container %}

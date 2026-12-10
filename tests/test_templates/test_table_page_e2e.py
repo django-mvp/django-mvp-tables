@@ -23,7 +23,9 @@ from tests.factories import ProductFactory
 
 pytestmark = pytest.mark.usefixtures("chromium")
 
-TABLE_PAGE = "/django-tables2/"
+TABLE_PAGE = "/table/"
+# The table straight on the page, with no title bar and no toolbar.
+BARE_TABLE_PAGE = "/table/?surface=page&title_bar=off&toolbar=off"
 
 VIEWPORTS = {
     "desktop": {"width": 1440, "height": 900},
@@ -183,60 +185,6 @@ class TestTheFooterRowSitsAtTheBottom:
         assert edges["lastRow"] < edges["footerRow"]
 
 
-class TestTheToolbarOpensAndCloses:
-    @pytest.mark.django_db
-    def test_closing_the_toolbar_gives_its_height_to_the_table_and_is_remembered(
-        self, page, live_server
-    ):
-        ProductFactory.create_batch(PRODUCT_COUNT)
-        page.set_viewport_size(VIEWPORTS["desktop"])
-        page.goto(f"{live_server.url}{TABLE_PAGE}")
-        region_height = "() => document.querySelector('[role=\"region\"]').clientHeight"
-        toggle = page.locator('[aria-controls="mvpTableToolbarPanel"]')
-        panel = page.locator("#mvpTableToolbarPanel")
-
-        open_height = page.evaluate(region_height)
-        expect(toggle).to_have_attribute("aria-expanded", "true")
-        expect(panel).to_be_visible()
-
-        toggle.click()
-
-        # Each `expect` waits: the panel is hidden a frame after the click.
-        expect(toggle).to_have_attribute("aria-expanded", "false")
-        expect(panel).to_be_hidden()
-        assert page.evaluate(region_height) > open_height
-
-        page.reload()
-
-        expect(page.locator("#mvpTableToolbarPanel")).to_be_hidden()
-
-    @pytest.mark.django_db
-    def test_closed_the_controls_move_up_into_the_bar(self, page, live_server):
-        ProductFactory.create_batch(PRODUCT_COUNT)
-        page.set_viewport_size(VIEWPORTS["desktop"])
-        page.goto(f"{live_server.url}{TABLE_PAGE}")
-        toggle = page.locator('[aria-controls="mvpTableToolbarPanel"]')
-        controls = page.locator(".mvp-table-toolbar-controls")
-        middle = (
-            "el => { const r = el.getBoundingClientRect();"
-            " return r.top + r.height / 2; }"
-        )
-        left = "el => el.getBoundingClientRect().left"
-
-        assert controls.evaluate(middle) > toggle.evaluate(middle) + 10
-        toggle_left = toggle.evaluate(left)
-
-        toggle.click()
-
-        expect(toggle).to_have_attribute("aria-expanded", "false")
-        expect(controls).to_be_visible()
-        assert abs(controls.evaluate(middle) - toggle.evaluate(middle)) < 2
-        assert toggle.evaluate(left) == toggle_left, (
-            "the toggle stays under the pointer"
-        )
-        assert controls.evaluate(left) < toggle_left
-
-
 class TestTheRegionNamesTheEdgesWithCellsUnderThem:
     """The stylesheet shadows a pinned edge only while cells are scrolled under
     it, and reads which edges those are from classes the region sets."""
@@ -276,72 +224,54 @@ class TestTheRegionNamesTheEdgesWithCellsUnderThem:
         expect(region).not_to_have_class(re.compile(r"\bmvp-table-over-top\b"))
 
 
-FILTER_PANEL_MEASURES = """
-    () => {
-      const rect = (el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          top: Math.round(r.top), bottom: Math.round(r.bottom),
-          left: Math.round(r.left), right: Math.round(r.right),
-        };
-      };
-      const panel = document.querySelector('#filters');
-      const aside = document.querySelector('#filters-panel');
-      const main = document.querySelector('.mvp-page-layout > .mvp-page-main');
-      const pagination = document.querySelector('.mvp-list-footer');
-      const before = Math.round(aside.scrollTop);
-      aside.scrollTop = aside.scrollHeight;
-      return {
-        viewportHeight: window.innerHeight,
-        documentHeight: document.documentElement.scrollHeight,
-        documentWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth,
-        scrollY: window.scrollY,
-        panel: rect(panel),
-        panelPosition: getComputedStyle(panel).position,
-        main: rect(main),
-        layout: rect(document.querySelector('.mvp-page-layout')),
-        toolbar: rect(document.querySelector('.mvp-table-toolbar')),
-        headers: document.querySelectorAll(
-          '.mvp-page-layout > .mvp-page-header'
-        ).length,
-        pagination: rect(pagination),
-        asideScrollable: aside.scrollHeight > aside.clientHeight,
-        asideScrollBefore: before,
-        asideScrollAfter: Math.round(aside.scrollTop),
-      };
-    }
-"""
+class TestAPageThatGrowsWithItsRows:
+    @pytest.mark.django_db
+    @at_every_viewport
+    def test_the_page_scrolls_and_the_rows_do_not(self, page, live_server, viewport):
+        ProductFactory.create_batch(PRODUCT_COUNT)
+        page.set_viewport_size(viewport)
+        page.goto(f"{live_server.url}{TABLE_PAGE}?fit=content")
 
+        measured = page.evaluate("""
+            () => {
+              const region = document.querySelector('.mvp-table-region');
+              return {
+                hiddenRows: region.scrollHeight - region.clientHeight,
+                pageOverflow: document.documentElement.scrollHeight
+                  - window.innerHeight,
+              };
+            }
+        """)
 
-def _measure_the_filter_panel(page, live_server, viewport):
-    ProductFactory.create_batch(PRODUCT_COUNT)
-    page.set_viewport_size(viewport)
-    page.goto(f"{live_server.url}{TABLE_PAGE}")
-    return page.evaluate(FILTER_PANEL_MEASURES)
+        assert measured["hiddenRows"] <= 1
+        assert measured["pageOverflow"] > 0
 
 
 class TestTheFilterPanelBesideTheTable:
     @pytest.mark.django_db
-    def test_the_panel_is_the_height_of_the_table_area(self, page, live_server):
-        measured = _measure_the_filter_panel(page, live_server, VIEWPORTS["desktop"])
+    def test_the_panel_is_the_height_of_the_rows(self, page, live_server):
+        ProductFactory.create_batch(PRODUCT_COUNT)
+        page.set_viewport_size(VIEWPORTS["desktop"])
+        page.goto(f"{live_server.url}{TABLE_PAGE}?filters=beside")
 
-        assert measured["panel"]["top"] == pytest.approx(measured["main"]["top"], abs=1)
+        measured = page.evaluate("""
+            () => {
+              const box = (selector) => {
+                const r = document.querySelector(selector).getBoundingClientRect();
+                return {top: r.top, bottom: r.bottom, left: r.left, right: r.right};
+              };
+              return {
+                panel: box('.mvp-table-filter-panel'),
+                rows: box('.mvp-table-region'),
+              };
+            }
+        """)
+
+        assert measured["panel"]["top"] == pytest.approx(measured["rows"]["top"], abs=1)
         assert measured["panel"]["bottom"] == pytest.approx(
-            measured["main"]["bottom"], abs=1
+            measured["rows"]["bottom"], abs=1
         )
-
-    @pytest.mark.django_db
-    def test_more_filters_than_fit_scroll_inside_the_panel(self, page, live_server):
-        measured = _measure_the_filter_panel(
-            page, live_server, {"width": 1440, "height": 420}
-        )
-
-        assert measured["asideScrollable"], "the panel fits, so this proves nothing"
-        assert measured["asideScrollBefore"] == 0
-        assert measured["asideScrollAfter"] > 0
-        assert measured["scrollY"] == 0
-        assert measured["panel"]["bottom"] <= measured["viewportHeight"]
+        assert measured["rows"]["right"] <= measured["panel"]["left"] + 1
 
 
 # What is left of a sheet inside the browser's default margins, as print sees
@@ -361,7 +291,7 @@ class TestPrintingAWideTable:
 
     @at_every_paper_width
     @pytest.mark.parametrize(
-        "path", [TABLE_PAGE, "/django-tables2/bare/"], ids=["toolbar", "bare"]
+        "path", [TABLE_PAGE, BARE_TABLE_PAGE], ids=["card", "bare"]
     )
     def test_every_column_is_on_the_sheet(self, page, live_server, width, path):
         ProductFactory.create_batch(5)
