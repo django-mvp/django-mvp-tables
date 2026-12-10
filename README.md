@@ -166,8 +166,10 @@ application rather than a section of a page. It ignores `table_fit`.
 
 ### Surfaces and edges
 
-The card gives the table its surface, `base-100`. On a page with no card the
-table sits on the page's own background. Whatever surface the applied theme puts
+The card gives the table its surface, `base-100`. The fill page gives the page
+the same `base-100`, so the table looks as it does in a card, with no margin
+round it. A project that wants the table on the page's own background sets the
+`.mvp-table-page-fill` background and `--mvp-table-surface` back. Whatever surface the applied theme puts
 the page on, the table reads its colours from the theme, so it looks right in
 every theme.
 

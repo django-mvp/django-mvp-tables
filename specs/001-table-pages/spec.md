@@ -157,7 +157,8 @@ shrink together is a contradiction the stylesheet does not settle.
 
 `mvp-table-page` (the page), `mvp-table-pager` (the pager bar), `mvp-table-over-top` and
 `mvp-table-over-side` (the region, while scrolled down or sideways). The card gives the table
-`base-100`; with `table_view_fill.html` the table sits on the page's background. The stylesheet `mvp_tables/tables.css` is sent to the page's `<head>` by the table
+`base-100`; `table_view_fill.html` gives the page the same `base-100`, so the table looks as it
+does in a card. The stylesheet `mvp_tables/tables.css` is sent to the page's `<head>` by the table
 template itself.
 
 ## Decisions

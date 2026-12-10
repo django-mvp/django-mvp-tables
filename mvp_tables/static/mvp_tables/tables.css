@@ -503,7 +503,19 @@
 }
 
 /* The fill page (table_view_fill.html) puts the table straight on the page,
-   meeting the shell's edges and taking all the height under the app header. */
+   meeting the shell's edges and taking all the height under the app header.
+   The page takes the ground a card gives the table, so the header row and the
+   pinned cells keep their card colours and the table reads as a card without
+   the margin round it. A project that wants the table on the page's own
+   ground sets the page background and --mvp-table-surface back. */
+.mvp-table-page-fill {
+  background-color: var(--color-base-100);
+}
+
+.mvp-table-page-fill .mvp-table {
+  --mvp-table-surface: var(--color-base-100);
+}
+
 .mvp-table-page-fill .mvp-table-page-region {
   flex: 1 1 auto;
   min-height: 0;
