@@ -53,11 +53,11 @@ wants a cross maps it. Taken from the prototype.
 
 ## D6 — A failure to read the stored value is not hidden
 
-**Open:** the prototype's lookup of the stored value swallows every error and shows the label.
+**Open:** a lookup of the stored value that swallows every error shows the label.
 **Chosen:** only a row with no such value falls back to the displayed value. Any other error
 reaches the developer.
-**Why:** a swallowed error would draw a wrong colour or no icon with no sign why. The prototype
-listed this as a shortcut the build must not carry.
+**Why:** a swallowed error would draw a wrong colour or no icon with no sign why. Only the accessor's
+`ValueError` is caught.
 **ADR:** none — local to this feature, nothing downstream inherits it.
 
 ## D7 — The popover lists every item
@@ -72,7 +72,7 @@ listed this as a shortcut the build must not carry.
 **Open:** the prototype builds the id from the row's primary key, which a table over plain
 dictionaries does not have.
 **Chosen:** the id is unique on the page and built from something every row has.
-**Why:** listed in the prototype as a shortcut the build must not carry; the plan chooses how.
+**Why:** the id does not use `record.pk`, so a table over plain dictionaries gets one too.
 **ADR:** none — local to this feature, nothing downstream inherits it.
 
 ## D9 — The demo pages are ported, and the column options page shows fixed declarations
@@ -134,7 +134,7 @@ plain dictionaries working.
 **Open:** Article XII says columns belong to the host project and the package adds no JavaScript
 table behaviour. The approved specification gives the package columns of its own and a small
 script for their popover.
-**Chosen:** the build follows the specification. The script only places a popover, which is not
+**Chosen:** the package follows the specification. The script only places a popover, which is not
 table behaviour such as sorting or paging, and the columns are subclasses of django-tables2's own
 API, declared the way its documentation declares columns. The article's wording about columns is
 the maintainer's to amend in its own pull request.
@@ -144,7 +144,7 @@ constitution is amended deliberately, never in the middle of the work it affects
 
 ## D16 — A badge's own colour must be a hex colour
 
-**Open:** the design review found that the `color` option writes item data into an inline `style`
+**Open:** the `color` option writes item data into an inline `style`
 attribute, where escaping does not stop a `;` adding declarations.
 **Chosen:** the badge emits `--badge-color` only for a hex colour (`#` and 3, 4, 6 or 8 hex digits).
 Anything else is dropped and `variant` applies, the same as when `color` returns nothing.

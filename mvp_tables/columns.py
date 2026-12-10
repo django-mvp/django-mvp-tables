@@ -12,6 +12,7 @@ from django.db import models
 from django.utils.html import format_html, format_html_join
 from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext_lazy
 from django_tables2 import columns
 from django_tables2.columns.base import LinkTransform
 from django_tables2.utils import call_with_appropriate
@@ -467,7 +468,9 @@ class BadgesColumn(columns.ManyToManyColumn):
             The title text.
         """
         if isinstance(record, models.Model):
-            return format_html("{}{}{}", record, _(" · "), bound_column.header)
+            return format_html(
+                _("{row} · {column}"), row=record, column=bound_column.header
+            )
         return format_html("{}", bound_column.header)
 
     def render(self, value, record, bound_column, bound_row, table):
@@ -503,7 +506,9 @@ class BadgesColumn(columns.ManyToManyColumn):
                 '<div class="mvp-badges mvp-badges-wrap">{}</div></div>',
                 Badge.class_list(None, "ghost", self.size),
                 popover_id,
-                _("{count} more: {names}").format(count=len(rest), names=names),
+                ngettext_lazy(
+                    "{count} more: {names}", "{count} more: {names}", len(rest)
+                ).format(count=len(rest), names=names),
                 names,
                 len(rest),
                 popover_id,

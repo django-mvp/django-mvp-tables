@@ -1,6 +1,6 @@
 # FS-003 planning notes
 
-Notes for research and planning, one per paragraph. The build answers each by name.
+Notes for research and planning, one per paragraph.
 
 **The prototype.** This feature is the whole of "The features" in `PROTOTYPE.md` on the
 `prototype-table-columns` branch
@@ -29,6 +29,6 @@ same paths on `main`. The plan names each.
 command) is ported to `main`'s demo as this feature's demo pages, and the success criteria are
 measured there.
 
-**Prototype shortcuts the build does not carry.** The popover id uses `record.pk`, and needs an
-id that does not depend on a model. The stored-value helper swallows every error. The column
-options page reads declarations with `inspect.getsource` at request time.
+**Shortcuts the code avoids.** The popover id does not use `record.pk`, and needs an id that
+does not depend on a model. The stored-value helper does not swallow every error. The column
+options page does not read declarations with `inspect.getsource` at request time.

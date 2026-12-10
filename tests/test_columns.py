@@ -3,6 +3,7 @@
 import django_tables2 as tables
 import pytest
 from bs4 import BeautifulSoup
+from django.utils.translation import trans_real
 from easy_icons.exceptions import IconNotFoundError
 
 from demo.models import Product
@@ -731,6 +732,31 @@ class TestBadgesColumn:
         title = popover.select_one(".mvp-badges-popover-title").get_text()
         assert str(sample) in title
         assert str(table.columns["keywords"].header) in title
+
+    def test_the_more_label_and_the_title_go_through_translation(self, db):
+        class Catalog:
+            """A translation that marks what is asked of it."""
+
+            def gettext(self, message):
+                return {"{row} · {column}": "{column} of {row}"}.get(message, message)
+
+            def ngettext(self, singular, plural, number):
+                return f"[{number} -> {plural if number != 1 else singular}]"
+
+        sample = sample_with(5)
+        table = sample_table([sample], limit=2)
+        trans_real._active.value = Catalog()
+        try:
+            html = cell(table, "keywords")
+        finally:
+            del trans_real._active.value
+
+        popover = html.select_one("[popover]")
+        title = popover.select_one(".mvp-badges-popover-title").get_text()
+        assert title == f"{table.columns['keywords'].header} of {sample}"
+        assert html.select_one("button.mvp-badges-more")["aria-label"].startswith(
+            "[3 -> "
+        )
 
     def test_the_button_opens_the_popover_by_its_id(self, db):
         html = cell(sample_table([sample_with(5)], limit=2), "keywords")
