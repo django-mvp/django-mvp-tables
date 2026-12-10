@@ -102,9 +102,10 @@ table is still written with django-tables2 as usual.
 **Open:** D8 left the choice to the plan.
 **Chosen:** `mvp-more-<table token>-<column name>-<row counter>`. The row counter is
 django-tables2's own count of rows drawn, which every row of every table has. The token is
-`id(table)` in hex, so two tables on one page with a column of the same name never share an id.
-**Why:** it needs no model and no primary key, and it is unique on the page for as long as the
-page's tables are alive, which is the length of a render.
+a random value set once per table instance, so two tables on one page with a column of the same
+name never share an id, and an id stays unique when a partial page swap replaces a region.
+**Why:** it needs no model and no primary key, and a random token does not repeat the way a
+memory address can once a partial page swap has freed the table that held it.
 **ADR:** none — local to this feature, nothing downstream inherits it.
 
 ## D14 — The stored value falls back to the displayed value only for a missing value
@@ -127,4 +128,40 @@ API, declared the way its documentation declares columns. The article's wording 
 the maintainer's to amend in its own pull request.
 **Why:** the specification passed its gate with the README scope change stated, and the
 constitution is amended deliberately, never in the middle of the work it affects.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D16 — A badge's own colour must be a hex colour
+
+**Open:** the design review found that the `color` option writes item data into an inline `style`
+attribute, where escaping does not stop a `;` adding declarations.
+**Chosen:** the badge emits `--badge-color` only for a hex colour (`#` and 3, 4, 6 or 8 hex digits).
+Anything else is dropped and `variant` applies, the same as when `color` returns nothing.
+**Why:** a tag's colour is stored data a user may have typed. Specification scenario 8 already
+says a colour that is not returned falls back to `variant`.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D17 — The column's classes yield to a developer's alignment and wrap class
+
+**Open:** adding classes beside a developer's own would leave two alignments on one cell.
+**Chosen:** a developer's alignment, wrap or no-wrap class replaces the column's class of that
+kind on that cell; every other class of theirs is kept. A callable class gets the column's classes
+in front of its result.
+**Why:** FR-007 says the developer's alignment wins and none of theirs is dropped.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D18 — The popover title names a model row, not any other row
+
+**Open:** `str(record)` of a dictionary row would list its other values on the page.
+**Chosen:** the title names the row by `str(record)` for a model instance and carries the column
+heading alone otherwise.
+**Why:** a row that is not a model has no name of its own to give.
+**ADR:** none — local to this feature, nothing downstream inherits it.
+
+## D19 — A fixed icon with an empty heading needs a label
+
+**Open:** a fixed icon with `verbose_name=""` and no `label` has an empty accessible name. The
+specification's own example gives a `label`.
+**Chosen:** no change to the specification. The README says a fixed icon with an empty heading
+needs a `label`.
+**Why:** FR-012 already names `label` first, and the one example the specification shows gives it.
 **ADR:** none — local to this feature, nothing downstream inherits it.

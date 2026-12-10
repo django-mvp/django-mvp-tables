@@ -19,7 +19,7 @@ django-easy-icons as a direct dependency.
 
 ## Technical Context
 
-**Language/Version**: Python 3.12+, Django 5.2, 6.0 and 6.1
+**Language/Version**: Python 3.12+ (`requires-python` is `>=3.12,<4.0`), Django 5.2, 6.0 and 6.1
 
 **Primary Dependencies**: django-tables2 3.0.1, django-mvp, django-cotton, django-easy-icons 0.6.0
 (becomes direct: `dependencies` in `pyproject.toml`, version bounded as the other requirements
@@ -34,7 +34,9 @@ migration. The package itself has no models.
 **Project Type**: Django template pack (Python columns, one stylesheet, one script) with a demo.
 
 **Constraints**: no leading-underscore names; line length 88; no compatibility aliases; Cotton
-components, never `{% include %}` partials; no test of wording, icon names, colours or layout.
+components, never `{% include %}` partials; no test of wording, widths or
+layout preferences. The classes a column documents (variant, style, size, align and value
+classes) are consumer-facing markup and are tested.
 
 ## Constitution Check
 
@@ -82,7 +84,7 @@ mvp_tables/
     ├── django_tables2/bootstrap5-mvp.html          # + script in the head portal
     └── cotton/mvp_tables/table/index.html          # + script in the head portal
 demo/
-├── samples/                     # from demo/specimens/: app, models, migration, filters,
+├── samples/                     # from demo/specimens/ (its admin.py is dropped): app, models, migration, filters,
 │   │                            #   tables, views, urls, menus, seed command
 │   └── templates/samples/       # detail.html, gallery.html
 ├── settings.py                  # + app, + the sample type icons in EASY_ICONS
@@ -111,7 +113,9 @@ field with `verbose_name` and `help_text`, Cotton instead of includes.
 string (`badge badge-{size} badge-{style} badge-{variant}`, no style class for `solid`), a class
 method because the template tag needs it with no instance. `Badge.render()` returns the badge as
 a link when `href` is set and a span otherwise, through `format_html`; a `color` sets
-`--badge-color` and replaces the variant class. The look is the prototype's, unchanged.
+`--badge-color` and replaces the variant class, but only when it is a hex colour (`#` then 3, 4, 6
+or 8 hex digits). Any other value is dropped and the variant applies, because HTML escaping does
+not stop a value carrying `;` from adding CSS declarations to the `style` attribute (D16). The look is the prototype's, unchanged.
 
 **`CellValues`** (`mvp_tables/columns.py`) groups the four helpers every column shares, as static
 methods:
@@ -123,12 +127,18 @@ methods:
 - `value_class(bound_column, stored)`: `mvp-<column>-<value>`, slugified, empty for an empty
   value.
 - `merge_attrs(defaults, attrs)`: the column's classes first, the developer's after, in each
-  of `td` and `th`.
+  of `td` and `th`. When the developer's class names an alignment class (`ALIGNMENT_CLASSES`)
+  or `mvp-col-wrap` or `mvp-col-nowrap`, the column's own class of that kind is dropped from
+  that cell, so two alignments never meet. A callable class is wrapped in a callable that puts
+  the column's classes in front of its result (D17).
 
 **`IconColumn`**, **`ChoiceBadgeColumn`** and **`BadgesColumn`** are the prototype's, with
 `render` and `value` rebuilt test first on those helpers. `IconColumn` with `icon` and no
 `accessor` or `empty_values` reads the row's key, draws on every row and is not sortable.
-`BadgesColumn` builds the popover id as D13 says and its label strings with `gettext_lazy`.
+`BadgesColumn` builds the popover id as D13 says and its label strings with `gettext_lazy`. It
+declares no alignment class: the template pack already gives a many-to-many field `text-start`
+(FR-035). The popover title names the row by `str(record)` for a model instance and carries the
+column heading alone for any other row (D18).
 
 **The script and the stylesheet.** `columns.js` and the stylesheet block are ported byte for
 byte except the "PROTOTYPE" word in the block's heading, then run through the repository's
@@ -151,6 +161,10 @@ renders on the package index, so its links are absolute).
 - **CHANGELOG**: one `### Added` entry under `[Unreleased]` per column, written in its story,
   plus a `### Changed` line for django-easy-icons as a direct dependency in the foundation.
 - **CONTEXT.md**: terms Column, Value class and Badge, in the story that introduces each.
+- **README, `BadgesColumn`**: a line telling the developer to `prefetch_related` the relation
+  behind it, since django-tables2 asks each row for it.
+- **README, `IconColumn`**: a fixed icon whose heading is empty needs a `label`, or its accessible
+  name is empty (D19).
 - **Docstrings** follow `docs/contributing/standards/code-documentation.md`.
 
 ## Risks

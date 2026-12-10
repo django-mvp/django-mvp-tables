@@ -63,7 +63,10 @@ Checked on 2026-12-10 against `main` at 21acf44, with django-tables2 3.0.1 and d
   code, in `CellValues.setting`.
 - Reading the stored value: `Accessor.resolve` in django-tables2 does the traversal. The fallback
   rule is new code, in `CellValues.stored`.
-- Drawing an icon: `easy_icons.utils.icon`, installed. Nothing new.
+- Drawing an icon: `easy_icons.utils.icon`, installed. Nothing new. With
+  `EASY_ICONS_FAIL_SILENTLY` unset an unknown name follows `settings.DEBUG`
+  (`easy_icons/utils.py:319`), so production raises: the tests set the setting for each arm.
+- The `badge_classes` template tag: new code, one line over `Badge.class_list`.
 - A column that takes every `Column` argument: `Column` and `ManyToManyColumn` in django-tables2,
   subclassed. `BadgesColumn` keeps `transform`, `filter` and `linkify_item` from it.
 - The popover: the browser's popover attribute (`popover`, `popovertarget`) opens, dismisses on
