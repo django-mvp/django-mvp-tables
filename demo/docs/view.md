@@ -62,7 +62,7 @@ Two page templates draw the same table. Only what it sits in changes.
 | Template | Looks like | Choose it with |
 |---|---|---|
 | `table_view.html` | django-mvp's standard page: the table in a card, with the page's title in the card's title bar. The **Single table view** demo page. | the default |
-| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. Choose **Fills the page** for the Surface in the demo's Configure form. | `template_name = "table_view_fill.html"` |
+| `table_view_fill.html` | the table straight on the page, filling it edge to edge, like an application screen. The page takes the card's background, so the table looks as it does in a card. Choose **Fills the page** for the Surface in the demo's Configure form. | `template_name = "table_view_fill.html"` |
 
 ## Using the components
 

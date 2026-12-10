@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The fill page (`table_view_fill.html`) now has the same `base-100` background as
+  a card, and the table's header row and pinned cells take that colour too, so
+  the table looks as it does in a card, edge to edge. To keep the table on the
+  page's own background, set the background of `.mvp-table-page-fill` and
+  `--mvp-table-surface` on `.mvp-table-page-fill .mvp-table` back to the page's
+  colour.
+
 ## [v0.2.0] - 2026-12-10
 
 This is a minor release, and a breaking one for a project that placed the old
