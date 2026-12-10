@@ -104,6 +104,8 @@ for Sam before the build starts.
   advice against centring text columns does not apply to it.
 - 2026-12-10: a choice badge or value icon carries its value as a class, so each value can be
   styled with custom CSS.
+- 2026-12-10: a column of several badges (keywords, people) stays aligned to the start, like text.
+  Only a single badge is centred.
 
 ## Decided on my own
 
