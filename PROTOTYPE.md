@@ -78,17 +78,18 @@ Look at each at 390 px and 1440 px wide.
 
 ## The features (for the hand-over)
 
-One new way for a developer: **declare an icon or badge column on a django-tables2 table**.
-Stories under it:
+One new way for a developer: **use the package's custom table columns in their project**. It is
+one feature that grows: every column the package adds later becomes a new story under the same
+specification, never a feature of its own. Stories under it now:
 
 1. A developer shows an icon per row, fixed or chosen by value, coloured, and linked.
 2. A developer shows a choice field as coloured badges.
 3. A developer shows a row's related items as badges, limited with a `+N` popover, optionally
    linked and coloured by the item.
 
-Resolve work alongside it: the README's *Scope & philosophy* says columns are the table's own,
-written with django-tables2 as usual. Shipping columns changes that line. That is a scope decision
-for Sam before the build starts.
+The README's *Scope & philosophy* says columns are the table's own, written with django-tables2
+as usual. The package now ships columns, so the feature's pull request rewrites that line to say
+so. django-easy-icons becomes a direct dependency.
 
 ## Shared pieces
 
@@ -106,6 +107,9 @@ for Sam before the build starts.
   styled with custom CSS.
 - 2026-12-10: a column of several badges (keywords, people) stays aligned to the start, like text.
   Only a single badge is centred.
+- 2026-12-10: the feature is "a developer uses the package's custom table columns in their
+  project", so the same specification is extended as more columns are added. The package ships
+  columns, and the README's scope says so.
 
 ## Decided on my own
 
