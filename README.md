@@ -658,6 +658,17 @@ class ProductTable(tables.Table):
         template_name = "django_tables2/bootstrap5-mvp.html"
 ```
 
+## Template tags
+
+Load them with `{% load mvp_tables %}`.
+
+| Tag | What it gives |
+| --- | --- |
+| `{% badge_classes variant style size %}` | The class list of one badge, such as `badge badge-sm badge-soft badge-success`. The badge columns draw with the same list, so a cell you write by hand matches them. `style` is `soft`, `outline`, `dash`, `solid` or `ghost` (`solid` adds no style class), `size` is `xs`, `sm`, `md` or `lg`. |
+| `{% table_cell_attrs column table %}` | A column's cell attributes with the wrap and alignment classes filled in. |
+| `{% column_alignment_class column table %}` | The alignment class inferred for a column. |
+| `{% row_header_columns table %}` | The column names a table declares as row headers. |
+
 ## Printing
 
 A table page prints every row of the page being viewed, running across as many

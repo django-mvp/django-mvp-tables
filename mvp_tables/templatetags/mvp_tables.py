@@ -14,6 +14,8 @@ from django.utils.safestring import SafeString
 from django_tables2.utils import Accessor
 from mvp.config import MVP_CONFIG
 
+from mvp_tables.badges import Badge
+
 register = template.Library()
 
 #: The alignment classes the inference emits, and the ones an author declares
@@ -282,3 +284,13 @@ def region_swap(region_id):
         'hx-boost="true" hx-target="#{0}" hx-select="#{0}" hx-swap="outerHTML"',
         region_id,
     )
+
+
+@register.simple_tag
+def badge_classes(variant=None, style="soft", size="sm"):
+    """Return the classes of one badge, the same string ``Badge.class_list`` gives.
+
+    ``{% badge_classes "success" "outline" "md" %}``. A template that draws its
+    own badge uses this so it and the badge columns share one definition.
+    """
+    return Badge.class_list(variant, style, size)

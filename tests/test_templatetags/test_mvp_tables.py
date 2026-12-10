@@ -8,6 +8,7 @@ from django.test.utils import isolate_apps
 from django.utils.safestring import SafeString
 
 from demo.models import Product
+from mvp_tables.badges import Badge
 from mvp_tables.templatetags.mvp_tables import (
     column_alignment_class,
     region_swap,
@@ -355,3 +356,20 @@ class TestRegionSwap:
 
     def test_the_result_is_safe_markup(self):
         assert isinstance(region_swap("results"), SafeString)
+
+
+class TestBadgeClasses:
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            ("'success' 'soft' 'sm'", Badge.class_list("success", "soft", "sm")),
+            ("'error' 'outline' 'lg'", Badge.class_list("error", "outline", "lg")),
+            ("'info' 'solid' 'md'", Badge.class_list("info", "solid", "md")),
+        ],
+    )
+    def test_the_tag_prints_the_class_list_a_badge_gives(
+        self, render, arguments, expected
+    ):
+        markup = render(f"{{% load mvp_tables %}}{{% badge_classes {arguments} %}}")
+
+        assert markup == expected
