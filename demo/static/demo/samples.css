@@ -1,0 +1,4 @@
+/* A project's own rule on a value class: a retracted sample reads as struck out. */
+.mvp-status-retracted {
+  text-decoration: line-through;
+}

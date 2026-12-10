@@ -10,3 +10,7 @@ class SamplesConfig(AppConfig):
     name = "demo.samples"
     label = "samples"
     verbose_name = "Samples"
+
+    def ready(self):
+        """Put the samples pages on the demo's sidebar."""
+        from demo.samples import menus  # noqa: F401

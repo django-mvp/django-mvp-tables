@@ -138,6 +138,13 @@ EASY_ICONS = {
         "packs": ["mvp.utils.BS5_ICONS"],
         "icons": {
             "export": "bi bi-box-arrow-up",
+            # A sample's type, for the samples table's icon column.
+            "sample.rock": "bi bi-gem",
+            "sample.water": "bi bi-droplet",
+            "sample.soil": "bi bi-layers",
+            "sample.core": "bi bi-hdd-stack",
+            "sample.gas": "bi bi-cloud-haze2",
+            "sample.thin-section": "bi bi-circle-half",
         },
     },
 }

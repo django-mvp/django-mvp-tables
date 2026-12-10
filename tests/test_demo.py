@@ -7,11 +7,23 @@ import re
 
 import pytest
 from django.conf import settings
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
 from django.shortcuts import resolve_url
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from demo.samples.models import Sample
+from demo.samples.tables import SampleTable
 from demo.tables import ProductTable
-from tests.factories import CategoryFactory, ProductFactory
+from tests.factories import (
+    CategoryFactory,
+    KeywordFactory,
+    PersonFactory,
+    ProductFactory,
+    SampleFactory,
+)
 
 # The address a page guarded by LoginRequiredMixin sends an anonymous visitor to.
 SIGN_IN_URL = resolve_url(settings.LOGIN_URL)
@@ -169,3 +181,143 @@ class TestMultipleTablesPage:
         ids = re.findall(r'\sid="([^"]+)"', multiple_page)
         repeated = sorted({found for found in ids if ids.count(found) > 1})
         assert repeated == []
+
+
+def repeated_ids(page: str) -> list[str]:
+    """The ids that appear on the page more than once."""
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    return sorted({found for found in ids if ids.count(found) > 1})
+
+
+def sidebar_of(page: str) -> str:
+    """The main navigation's markup."""
+    sidebar = page.split('aria-label="Main navigation"', 1)[1]
+    return sidebar.split("</nav>", 1)[0]
+
+
+@pytest.fixture(params=FLEET_ACCOUNTS, ids=["regular", "staff", "super"])
+def fleet_client(request, client, django_user_model):
+    """The test client, signed in as each of the three kinds of account."""
+    client.force_login(
+        django_user_model.objects.create_user(
+            username="fleet@example.com", password="password", **request.param
+        )
+    )
+    return client
+
+
+def make_sample(keywords: int = 2, contributors: int = 2) -> Sample:
+    """A sample with the given number of keywords and contributors."""
+    return SampleFactory(
+        keywords=KeywordFactory.create_batch(keywords),
+        contributors=PersonFactory.create_batch(contributors),
+    )
+
+
+@pytest.fixture
+def debug_on(settings) -> None:
+    """Run the test as the demo runs, with DEBUG on."""
+    settings.DEBUG = True
+
+
+@pytest.mark.django_db
+class TestSamplesPages:
+    def test_the_table_has_a_row_per_sample_and_no_id_repeats(
+        self, fleet_client
+    ) -> None:
+        for _ in range(3):
+            make_sample()
+
+        response = fleet_client.get(reverse("samples"))
+
+        assert response.status_code == 200
+        assert len(response.context["table"].rows) == 3
+        assert repeated_ids(response.content.decode()) == []
+
+    def test_the_seeded_table_holds_a_row_per_sample(
+        self, fleet_client, debug_on
+    ) -> None:
+        call_command("seed_samples", verbosity=0)
+
+        response = fleet_client.get(reverse("samples"))
+
+        table = response.context["table"]
+        assert table.paginator.count == Sample.objects.count() > 25
+        assert repeated_ids(response.content.decode()) == []
+
+    def test_a_keyword_in_the_query_filters_the_rows(self, signed_in_client) -> None:
+        keyword = KeywordFactory()
+        tagged = SampleFactory(keywords=[keyword])
+        SampleFactory()
+
+        response = signed_in_client.get(reverse("samples"), {"keywords": keyword.pk})
+
+        assert [row.record for row in response.context["table"].rows] == [tagged]
+
+    def test_a_person_in_the_query_filters_the_rows(self, signed_in_client) -> None:
+        person = PersonFactory()
+        collected = SampleFactory(contributors=[person])
+        SampleFactory()
+
+        response = signed_in_client.get(reverse("samples"), {"contributors": person.pk})
+
+        assert [row.record for row in response.context["table"].rows] == [collected]
+
+    def test_a_samples_page_renders_and_the_open_icon_leads_to_it(
+        self, signed_in_client
+    ) -> None:
+        sample = make_sample()
+
+        table_page = signed_in_client.get(reverse("samples")).content.decode()
+        sample_page = signed_in_client.get(sample.get_absolute_url())
+
+        assert f'href="{sample.get_absolute_url()}"' in table_page
+        assert sample_page.status_code == 200
+        assert sample.code in sample_page.content.decode()
+
+    def test_the_queries_do_not_grow_with_the_samples(self, signed_in_client) -> None:
+        def queries() -> int:
+            with CaptureQueriesContext(connection) as captured:
+                signed_in_client.get(reverse("samples"))
+            return len(captured)
+
+        make_sample(keywords=3, contributors=3)
+        queries()  # The first request fills caches that later requests reuse.
+        one = queries()
+        make_sample(keywords=3, contributors=3)
+        make_sample(keywords=3, contributors=3)
+
+        assert queries() == one
+
+    def test_the_seed_command_is_repeatable(self, debug_on) -> None:
+        call_command("seed_samples", verbosity=0)
+        first = Sample.objects.count()
+        call_command("seed_samples", verbosity=0)
+
+        assert Sample.objects.count() == first > 0
+
+    def test_the_seed_command_refuses_without_debug(self, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError):
+            call_command("seed_samples", verbosity=0)
+
+        assert Sample.objects.count() == 0
+
+    def test_exporting_the_table_writes_no_markup(self) -> None:
+        for _ in range(3):
+            make_sample()
+        table = SampleTable(Sample.objects.prefetch_related("keywords", "contributors"))
+
+        exported = [cell for row in table.as_values() for cell in row]
+
+        assert exported
+        assert [cell for cell in exported if "<" in str(cell)] == []
+
+    def test_the_menu_reaches_the_table_and_the_options_page(
+        self, signed_in_client
+    ) -> None:
+        page = signed_in_client.get(reverse("samples")).content.decode()
+
+        for name in ("samples", "columns-gallery"):
+            assert f'href="{reverse(name)}"' in sidebar_of(page)

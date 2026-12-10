@@ -1,0 +1,18 @@
+{% extends "page_view.html" %}
+{% block page.content %}
+  <c-card class="mt-6 max-w-2xl">
+    <c-card.body>
+      <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 text-sm">
+        <dt class="text-base-content/70">Type</dt><dd>{{ object.get_kind_display }}</dd>
+        <dt class="text-base-content/70">Status</dt><dd><c-badge size="sm" soft text="{{ object.get_status_display }}" /></dd>
+        <dt class="text-base-content/70">Access</dt><dd>{{ object.get_access_display }}</dd>
+        <dt class="text-base-content/70">Keywords</dt>
+        <dd class="flex flex-wrap gap-1">{% for k in object.keywords.all %}<a class="badge badge-sm badge-soft" style="--badge-color: {{ k.color }}" href="{% url 'samples' %}?keywords={{ k.pk }}">{{ k }}</a>{% empty %}—{% endfor %}</dd>
+        <dt class="text-base-content/70">Collected by</dt><dd>{{ object.contributors.all|join:", "|default:"—" }}</dd>
+        <dt class="text-base-content/70">Collected</dt><dd>{{ object.collected|default:"—" }}</dd>
+        {% if object.dataset_url %}<dt class="text-base-content/70">Dataset</dt><dd><a class="link" href="{{ object.dataset_url }}">{{ object.dataset_url }}</a></dd>{% endif %}
+      </dl>
+    </c-card.body>
+  </c-card>
+  <p class="mt-4"><a class="link" href="{% url 'samples' %}">Back to the samples</a></p>
+{% endblock page.content %}

@@ -7,6 +7,8 @@ from demo import views
 from demo.mounted import docs
 
 urlpatterns = [
+    # The samples table, a sample's page and the page of column options.
+    path("", include("demo.samples.urls")),
     path("table/", views.TableDemoView.as_view(), name="djangotables2"),
     path(
         "table/multiple/",
