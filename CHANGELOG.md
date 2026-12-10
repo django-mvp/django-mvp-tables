@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-10
+
 This is a minor release, and a breaking one for a project that placed the old
 toolbar or overrode the table page's blocks. See Removed.
 
