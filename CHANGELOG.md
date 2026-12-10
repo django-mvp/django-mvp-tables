@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stored value through `variants`, with an optional icon, a style, a size and an
   alignment. Each badge carries the class `mvp-<column>-<value>`, and the export
   is the label.
+- `BadgesColumn` draws a row's related items as badges: the first `limit` of
+  them, and a button that opens a popover listing every item. Each badge can link
+  through `linkify_item`, take a `variant` or a hex `color` the item stores, an
+  icon, a style and a size. The export is every item, comma-separated.
 
 ### Changed
 
