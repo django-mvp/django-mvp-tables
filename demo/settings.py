@@ -25,6 +25,7 @@ CSRF_COOKIE_SECURE = False
 # its own table templates, this package's are the ones that render.
 INSTALLED_APPS = [
     "demo",
+    "demo.samples",
     "mvp_tables",
     "django_tables2",
     # Draws the range filters' paired inputs from its own widget templates.
