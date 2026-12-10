@@ -526,3 +526,117 @@
 .mvp-table-page-fill .mvp-table > .mvpl {
   height: 100%;
 }
+
+/* PROTOTYPE: the icon and badge columns (mvp_tables.columns). */
+
+/* An icon column's icon: sized to the text line, its link the icon itself. */
+.mvp-icon-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.mvp-icon-cell-sm { font-size: 0.875rem; }
+.mvp-icon-cell-md { font-size: 1.125rem; }
+.mvp-icon-cell-lg { font-size: 1.375rem; }
+
+.mvp-table-region a:has(> .mvp-icon-cell) {
+  display: inline-flex;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  border-radius: var(--radius-field, 0.25rem);
+  color: inherit;
+}
+
+.mvp-table-region a:has(> .mvp-icon-cell):hover {
+  background-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  color: var(--color-primary);
+}
+
+.mvp-table-region a:has(> .mvp-icon-cell):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* A badge in a cell keeps its label on one line, and an icon in a badge sits
+   at the label's size. */
+.mvp-table-region .badge {
+  white-space: nowrap;
+  vertical-align: middle;
+  gap: 0.25rem;
+}
+
+.mvp-table-region .badge > svg,
+.mvp-table-region .badge > i {
+  font-size: 0.85em;
+}
+
+/* A row of badges. One line by default, so the row stays one line tall; the
+   wrap option lets it break onto more. */
+.mvp-badges {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  vertical-align: middle;
+  max-width: 100%;
+}
+
+.mvp-badges-wrap {
+  flex-wrap: wrap;
+}
+
+/* A badge that is a link reads as one: a pointer, and a stronger fill under it. */
+.mvp-badge-link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 100ms, box-shadow 100ms;
+}
+
+.mvp-badge-link:hover {
+  filter: brightness(0.94) saturate(1.15);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--badge-color, currentColor) 45%, transparent);
+}
+
+.mvp-badge-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* The +N badge: quieter than the items, a button that opens the list. */
+.mvp-badges-more {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  border: 1px dashed color-mix(in oklab, var(--color-base-content) 25%, transparent);
+}
+
+.mvp-badges-more:hover {
+  color: var(--color-base-content);
+  background-color: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+/* The list it opens, placed under the button by columns.js. */
+.mvp-badges-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(22rem, calc(100vw - 1rem));
+  padding: 0.75rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box, 0.5rem);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  white-space: normal;
+  text-align: start;
+}
+
+.mvp-badges-popover-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
