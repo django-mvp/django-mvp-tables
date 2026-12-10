@@ -864,8 +864,12 @@ this package in a browser while working on it:
 ```bash
 uv run python manage.py migrate
 uv run python manage.py seed_demo
+uv run python manage.py seed_samples
 uv run python manage.py runserver
 ```
+
+`seed_samples` fills the samples table at `/samples/` and the column options page at
+`/columns/`. It replaces any samples already there and runs only with `DEBUG` on.
 
 ## License
 
