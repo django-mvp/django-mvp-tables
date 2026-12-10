@@ -18,6 +18,16 @@ class Badge:
     ``variant`` only when it is a hex colour. Any other value is dropped, because
     escaping does not stop a value carrying ``;`` from adding declarations to the
     ``style`` attribute it is written into.
+
+    Args:
+        text: What the badge says. Escaped when drawn.
+        variant: A daisyUI colour name such as ``"success"``, or ``None``.
+        style: ``"soft"``, ``"outline"``, ``"dash"``, ``"solid"`` or ``"ghost"``.
+        size: ``"xs"``, ``"sm"``, ``"md"`` or ``"lg"``.
+        color: The badge's own hex colour, which replaces ``variant``.
+        href: The address the badge links to. Without one it is a span.
+        icon: The name of an icon drawn before the text.
+        css_class: Extra classes on the badge.
     """
 
     text: object
@@ -34,6 +44,14 @@ class Badge:
         """Return the classes of one badge, as a string.
 
         Size, then style, then variant. The ``solid`` style has no class of its own.
+
+        Args:
+            variant: A daisyUI colour name, or ``None`` for no colour class.
+            style: The badge style.
+            size: The badge size.
+
+        Returns:
+            The classes, separated by spaces.
         """
         classes = ["badge"]
         if size:
@@ -45,7 +63,11 @@ class Badge:
         return " ".join(classes)
 
     def render(self):
-        """Return the badge as safe markup: a link when ``href`` is set, else a span."""
+        """Return the badge as safe markup: a link when ``href`` is set, else a span.
+
+        Returns:
+            The badge's HTML, escaped.
+        """
         color = self.color if self.color and HEX_COLOR.fullmatch(self.color) else None
         classes = self.class_list(
             None if color else self.variant, self.style, self.size

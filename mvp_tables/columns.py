@@ -25,6 +25,14 @@ class CellValues:
         A mapping is read by the stored value, then by its string. A callable
         takes any of ``value``, ``record`` and ``table``, the first being the
         stored value. ``None`` is no setting.
+
+        Args:
+            spec: A constant, a mapping, a callable or ``None``.
+            stored: The value stored behind the cell.
+            **context: What a callable may also take, such as ``record`` and ``table``.
+
+        Returns:
+            The setting for this value.
         """
         if spec is None:
             return None
@@ -44,6 +52,14 @@ class CellValues:
         value, and gives ``shown``, the value as the cell displays it. Any other
         error reaches the developer. A property that raises ``ValueError``
         itself is read as a missing value too.
+
+        Args:
+            bound_column: The column the cell belongs to.
+            record: The row.
+            shown: The value as the cell displays it.
+
+        Returns:
+            The stored value, or ``shown`` when the row has none.
         """
         try:
             return bound_column.accessor.resolve(record)
@@ -58,6 +74,13 @@ class CellValues:
         ``status``. Prefixed so it never meets a daisyUI or Tailwind class, and
         carrying the column's name so ``"open"`` in two columns stays two
         classes. Empty for an empty value.
+
+        Args:
+            bound_column: The column the cell belongs to.
+            stored: The value stored behind the cell.
+
+        Returns:
+            The class, or an empty string.
         """
         if stored is None or stored == "":
             return ""
@@ -75,6 +98,13 @@ class CellValues:
         own class of that kind is dropped from that cell, so two never meet. A
         callable class is wrapped in one that puts the column's classes in front
         of its result.
+
+        Args:
+            defaults: The column's classes, by cell part.
+            attrs: The ``attrs`` the developer gave the column, or ``None``.
+
+        Returns:
+            The merged ``attrs``, a new dict.
         """
         attrs = attrs or {}
         merged = {part: dict(values) for part, values in attrs.items()}
@@ -90,7 +120,15 @@ class CellValues:
 
     @staticmethod
     def callable_class(classes, theirs):
-        """Wrap a callable class so the column's classes lead its result."""
+        """Wrap a callable class so the column's classes lead its result.
+
+        Args:
+            classes: The column's classes.
+            theirs: The developer's callable.
+
+        Returns:
+            A callable taking the same keyword arguments, returning the class string.
+        """
 
         def joined(**kwargs):
             return CellValues.join_classes(
@@ -101,7 +139,15 @@ class CellValues:
 
     @staticmethod
     def join_classes(classes, theirs):
-        """Join the column's classes and the developer's, theirs replacing a kind."""
+        """Join the column's classes and the developer's, theirs replacing a kind.
+
+        Args:
+            classes: The column's classes, separated by spaces.
+            theirs: The developer's classes, or ``None``.
+
+        Returns:
+            The classes of the cell, separated by spaces.
+        """
         theirs = (theirs or "").split()
         own = classes.split()
         for kind in (ALIGNMENT_CLASSES, WRAP_CLASSES):
