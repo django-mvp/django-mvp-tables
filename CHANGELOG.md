@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them, and a button that opens a popover listing every item. Each badge can link
   through `linkify_item`, take a `variant` or a hex `color` the item stores, an
   icon, a style and a size. The export is every item, comma-separated.
+- `Badge` draws one badge as safe markup, a link when it has an address, with
+  `Badge.class_list` for the classes alone. Its `color` replaces `variant` only
+  when it is a hex colour, and any other value is dropped. `CellValues` holds what
+  the badge and icon columns share, for a column you write yourself. The
+  `{% badge_classes %}` template tag gives a template the same classes as
+  `Badge.class_list`.
 
 ### Changed
 

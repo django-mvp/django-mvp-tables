@@ -176,7 +176,9 @@ class SampleTable(tables.Table):
         color=lambda keyword: keyword.color or None,
         linkify_item=lambda record: f"{reverse('samples')}?keywords={record.pk}",
     )
-    contributors = BadgesColumn(icon="person", variant="neutral", style="ghost", limit=2)
+    contributors = BadgesColumn(
+        icon="person", variant="neutral", style="ghost", limit=2
+    )
 ```
 
 **Why this priority**: tags and people are the third pattern the prototype set out to cover, and

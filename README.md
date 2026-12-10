@@ -559,7 +559,9 @@ class SampleTable(tables.Table):
         color=lambda keyword: keyword.color or None,
         linkify_item=lambda record: f"{reverse('samples')}?keywords={record.pk}",
     )
-    contributors = BadgesColumn(icon="person", variant="neutral", style="ghost", limit=2)
+    contributors = BadgesColumn(
+        icon="person", variant="neutral", style="ghost", limit=2
+    )
 ```
 
 It takes every argument django-tables2's `ManyToManyColumn` takes (`transform`,

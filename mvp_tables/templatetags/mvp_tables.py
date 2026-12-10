@@ -292,5 +292,13 @@ def badge_classes(variant=None, style="soft", size="sm"):
 
     ``{% badge_classes "success" "outline" "md" %}``. A template that draws its
     own badge uses this so it and the badge columns share one definition.
+
+    Args:
+        variant: A daisyUI colour name, or ``None`` for no colour class.
+        style: The badge style.
+        size: The badge size.
+
+    Returns:
+        The classes, separated by spaces.
     """
     return Badge.class_list(variant, style, size)
