@@ -17,6 +17,7 @@ requires-python = ">=3.12,<4.0"
 # an unstyled page.
 dependencies = [
     "django>=5.2",
+    "django-easy-icons>=0.6.0,<0.7",
     "django-mvp>=0.48.0,<0.49",
     "django-tables2>=3.0.0,<4",
 ]

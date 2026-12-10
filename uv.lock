@@ -730,6 +730,7 @@ version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "django" },
+    { name = "django-easy-icons" },
     { name = "django-mvp" },
     { name = "django-tables2" },
 ]
@@ -745,6 +746,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2" },
+    { name = "django-easy-icons", specifier = ">=0.6.0,<0.7" },
     { name = "django-mvp", specifier = ">=0.48.0,<0.49" },
     { name = "django-tables2", specifier = ">=3.0.0,<4" },
 ]

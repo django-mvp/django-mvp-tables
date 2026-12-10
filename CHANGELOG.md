@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- django-easy-icons is now a direct requirement of the package, so a project that
+  installs it gets the icon library the columns draw with and does not rely on
+  django-mvp bringing it in.
 - The fill page (`table_view_fill.html`) now has the same `base-100` background as
   a card, and the table's header row and pinned cells take that colour too, so
   the table looks as it does in a card, edge to edge. To keep the table on the
