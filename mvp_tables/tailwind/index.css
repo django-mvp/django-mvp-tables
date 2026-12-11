@@ -1,0 +1,6 @@
+/* django-mvp-tables' contribution to a project's Tailwind build.
+   Named by MvpTablesConfig.tailwind_css. */
+@import "./tables.css";
+
+/* Every class written in the templates, the tables and the columns. */
+@source "..";

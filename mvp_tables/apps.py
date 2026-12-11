@@ -16,4 +16,5 @@ class MvpTablesConfig(AppConfig):
     name = "mvp_tables"
     label = "mvp_tables"
     verbose_name = _("Tables")
+    tailwind_css = "tailwind/index.css"
     default_auto_field = "django.db.models.BigAutoField"

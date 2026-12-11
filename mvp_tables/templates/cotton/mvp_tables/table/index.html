@@ -7,7 +7,6 @@
 {# @slot <c-mvp-tables.table.title-bar title="Products" /><c-mvp-tables.table.pager>…</c-mvp-tables.table.pager> — The parts. Any order draws the same table, with the same Tab order. #}
 {% load static mvp_layout mvp_tables %}
 <c-portal to="head">
-  <link rel="stylesheet" href="{% static 'mvp_tables/tables.css' %}" />
   <script src="{% static 'mvp_tables/columns.js' %}" defer></script>
 </c-portal>
 <c-vars table height label id class />
