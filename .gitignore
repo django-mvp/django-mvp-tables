@@ -72,3 +72,4 @@ demo/static/demo/app.css
 
 # Installed by the demo's build; the exact versions are in package.json.
 package-lock.json
+.tailwind-build.lock

@@ -1,5 +1,6 @@
 """Fixtures shared across the test suite."""
 
+import fcntl
 import os
 import shutil
 import subprocess
@@ -36,11 +37,15 @@ def project_stylesheet():
         pytest.skip("Node is not installed, and the Tailwind build runs on it")
     root = Path(__file__).resolve().parent.parent
     install = [npm, "install", "--silent", "--no-audit", "--no-fund"]
-    subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
     build = [sys.executable, "manage.py", "mvp_tailwind", "build"]
-    built = subprocess.run(  # noqa: S603
-        build, cwd=root, capture_output=True, text=True, check=False
-    )
+    # Every xdist worker runs this fixture, and two installs or two builds in one
+    # directory trample each other, so they take turns.
+    with (root / ".tailwind-build.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
+        built = subprocess.run(  # noqa: S603
+            build, cwd=root, capture_output=True, text=True, check=False
+        )
     assert built.returncode == 0, built.stderr
 
 
