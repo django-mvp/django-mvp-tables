@@ -1,6 +1,10 @@
 """Fixtures shared across the test suite."""
 
 import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from django import template as dj_template
@@ -21,7 +25,27 @@ def render():
 
 
 @pytest.fixture(scope="session")
-def chromium():
+def project_stylesheet():
+    """Build the demo's stylesheet, which a browser test measures the page against.
+
+    The table's rules reach the page through the project's build, so a page without
+    the built file is unstyled and every measurement on it is wrong.
+    """
+    npm = shutil.which("npm")
+    if npm is None:
+        pytest.skip("Node is not installed, and the Tailwind build runs on it")
+    root = Path(__file__).resolve().parent.parent
+    install = [npm, "install", "--silent", "--no-audit", "--no-fund"]
+    subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
+    build = [sys.executable, "manage.py", "mvp_tailwind", "build"]
+    built = subprocess.run(  # noqa: S603
+        build, cwd=root, capture_output=True, text=True, check=False
+    )
+    assert built.returncode == 0, built.stderr
+
+
+@pytest.fixture(scope="session")
+def chromium(project_stylesheet):
     # Locally a missing browser skips. In CI it fails, because a checks page
     # cannot tell a skipped test from a passing one.
     from playwright.sync_api import Error, sync_playwright
