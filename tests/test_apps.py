@@ -1,4 +1,4 @@
-"""The stylesheet the package names produces every class its templates write."""
+"""The stylesheet the app configuration names produces every class the package writes."""
 
 import json
 import re
