@@ -236,14 +236,16 @@ Behaviour of the code on `main` that these columns rely on, checked against it:
 - **The template pack fills in the project's wrap default** only when a column names neither
   `mvp-col-wrap` nor `mvp-col-nowrap` (`table_cell_attrs`). `BadgesColumn` names one, so its
   one-line or wrapped layout holds whatever `MVP_CONFIG["table"]["wrap"]` says.
-- **The table template and the table component each send the package's stylesheet to the page's
-  head portal** (`bootstrap5-mvp.html` and `cotton/mvp_tables/table/index.html`). The columns'
-  script goes the same way from both, so a column works on a table page and in a table component.
+- **The package's rules are built into the project's stylesheet**, through the
+  `tailwind_css` its app configuration names, and neither template links a stylesheet. The
+  table template and the table component each send the columns' script to the page's head portal
+  (`bootstrap5-mvp.html` and `cotton/mvp_tables/table/index.html`), so a column works on a table
+  page and in a table component.
 - **django-tables2 swaps a choice field's value for its label** before a column draws it
   (`BoundRow` calls `get_<field>_display`). The columns key every mapping on the stored value,
   read again from the row.
 - **A column used in a table drawn without the package's template pack** still draws its icon or
-  badges, but without the stylesheet and script those templates send. The README says so.
+  badges, but without the script those templates send. The README says so.
 
 ## Requirements
 
@@ -266,8 +268,9 @@ Behaviour of the code on `main` that these columns rely on, checked against it:
   signal.
 - **FR-007**: The columns' default classes MUST be added to a developer's `attrs`, never replace
   them, and a developer's alignment class MUST win.
-- **FR-008**: The columns' stylesheet rules and script MUST be sent to the page by the package's
-  table template and by the table component, with nothing for the developer to link.
+- **FR-008**: The columns' stylesheet rules MUST be part of the project's built stylesheet, with
+  nothing for the developer to link, and their script MUST be sent to the page by the package's
+  table template and by the table component.
 - **FR-009**: Values interpolated into a cell MUST be escaped (Constitution Article V).
 
 **IconColumn (US-1)**

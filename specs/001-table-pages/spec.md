@@ -158,8 +158,8 @@ shrink together is a contradiction the stylesheet does not settle.
 `mvp-table-page` (the page), `mvp-table-pager` (the pager bar), `mvp-table-over-top` and
 `mvp-table-over-side` (the region, while scrolled down or sideways). The card gives the table
 `base-100`; `table_view_fill.html` gives the page the same `base-100`, so the table looks as it
-does in a card. The stylesheet `mvp_tables/tables.css` is sent to the page's `<head>` by the table
-template itself.
+does in a card. The stylesheet `mvp_tables/tailwind/tables.css` is built into the project's stylesheet by
+`python manage.py mvp_tailwind build`, through the `tailwind_css` the app names.
 
 ## Decisions
 
@@ -191,5 +191,5 @@ template itself.
 - `mvp_tables/templates/table_view.html`, `mvp_tables/templates/table_view_fill.html`,
   `mvp_tables/templates/django_tables2/bootstrap5-mvp.html`,
   `mvp_tables/templates/cotton/mvp_tables/`
-- `mvp_tables/static/mvp_tables/tables.css`
+- `mvp_tables/tailwind/index.css`, `mvp_tables/tailwind/tables.css`
 - Documentation: `README.md`
