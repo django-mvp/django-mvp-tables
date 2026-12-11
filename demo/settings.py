@@ -170,3 +170,9 @@ USE_I18N = True
 LANGUAGE_CODE = "en-us"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Where `python manage.py mvp_tailwind build` reads and writes.
+MVP_TAILWIND = {
+    "input": BASE_DIR / "demo" / "assets" / "tailwind.css",
+    "output": BASE_DIR / "demo" / "static" / "demo" / "app.css",
+}

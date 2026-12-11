@@ -19,8 +19,8 @@ from mvp_tables.badges import Badge
 register = template.Library()
 
 #: The alignment classes the inference emits, and the ones an author declares
-#: to override it. They are Tailwind's text-align utilities, which django-mvp's
-#: stylesheet carries for its own templates.
+#: to override it. They are Tailwind's text-align utilities, which this package's
+#: Tailwind stylesheet lists for the project's build.
 ALIGNMENT_CLASSES = ("text-start", "text-center", "text-end")
 
 #: The three cell kinds django-tables2 gives every bound column.

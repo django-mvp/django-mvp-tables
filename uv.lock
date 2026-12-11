@@ -753,7 +753,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "django-mvp-sphinx", specifier = ">=0.13.0,<0.14" },
+    { name = "django-mvp-sphinx", specifier = ">=0.13.1,<0.14" },
     { name = "mvp-shared", extras = ["dev", "test"], git = "https://github.com/django-mvp/shared.git?tag=v0.7.0" },
     { name = "myst-parser", specifier = ">=4" },
     { name = "pytest-playwright", specifier = ">=0.5" },

@@ -68,7 +68,7 @@ include = ["/mvp_tables", "/README.md", "/LICENSE"]
 dev = [
     # The demo serves its documentation through django-mvp-sphinx, written in
     # MyST Markdown and built with `manage.py build_docs`.
-    "django-mvp-sphinx>=0.13.0,<0.14",
+    "django-mvp-sphinx>=0.13.1,<0.14",
     "mvp-shared[dev,test]",
     "myst-parser>=4",
     # Some guarantees can only be measured in a real browser: a resolved height,

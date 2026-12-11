@@ -19,6 +19,8 @@ shell are django-mvp's. Neither is reimplemented here.
 - **Lint:** `uv run pre-commit run --all-files`
 - **Type-check:** `uv run mypy`
 - **Build:** `uv build`
+- **Demo stylesheet:** `npm install && uv run python manage.py mvp_tailwind build`, before the demo
+  runs and whenever a template or a class changes (`watch` instead of `build` rebuilds on change)
 - **Demo project:** `uv run python manage.py migrate && uv run python manage.py runserver 0.0.0.0:8000`
 - **Bump the version:** `uv version` — never edit `pyproject.toml` alone, because `uv.lock`
   records this package's own version too
@@ -43,7 +45,7 @@ deployed. Nothing in it is distributed — `pyproject.toml` packages
 there is one description of the shell.
 
 Everything in the demo fails quietly. A Cotton component that cannot be
-resolved renders as empty output, a Tailwind class the packaged stylesheet does
+resolved renders as empty output, a Tailwind class the demo's built stylesheet does
 not emit does nothing, and a menu entry whose URL will not resolve is dropped
 from the tree. None of them raise, which is why `tests/test_demo.py` asserts
 against the rendered page rather than against the objects behind it.

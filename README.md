@@ -54,9 +54,17 @@ INSTALLED_APPS = [
 ```
 
 The package renders inside django-mvp's layout and reads its colours from the
-theme django-mvp supplies, so it does nothing useful on its own. Its
-stylesheet is sent to the page's `<head>` by the table template itself. There
-is nothing to link and nothing to build.
+theme django-mvp supplies, so it does nothing useful on its own.
+
+Its table rules go into your project's stylesheet. `mvp_tables` names a
+Tailwind stylesheet on its app configuration, and
+`python manage.py mvp_tailwind build` imports it, with that of every other
+installed app that names one, into the stylesheet your project builds. Your
+project's entry stylesheet imports `./_apps.css`, which the command writes, and
+the page loads the one file it builds. See django-mvp's styling guide for the
+entry stylesheet and the `MVP_TAILWIND` setting. A project that links only
+django-mvp's prebuilt stylesheet has no table rules, so it needs this build.
+The script a table needs is still sent to the page by the table template.
 
 ## Quickstart
 
@@ -504,8 +512,8 @@ otherwise the displayed value, and never markup. Every value that goes into a
 cell is escaped.
 
 A table drawn without this package's template pack still draws the icons and
-badges, but not the stylesheet and script that style them. Use the template pack
-(`DJANGO_TABLES2_TEMPLATE` or `Meta.template_name`) to get them.
+badges, but not the script that goes with them. Use the template pack
+(`DJANGO_TABLES2_TEMPLATE` or `Meta.template_name`) to get it.
 
 ### Showing a choice as a badge
 

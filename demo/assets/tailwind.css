@@ -1,0 +1,15 @@
+/* The demo project's Tailwind entry. Build with
+   `python manage.py mvp_tailwind build`. */
+@import "tailwindcss" source(none);
+@plugin "daisyui" {
+  themes: all;
+}
+@plugin "@tailwindcss/typography";
+
+/* Every installed app's stylesheet: django-mvp, daisy-cotton,
+   django-mvp-forms and django-mvp-tables. Written by the command. */
+@import "./_apps.css";
+
+/* The demo's own templates and code. */
+@source "..";
+@source not "../static/demo/app.css";

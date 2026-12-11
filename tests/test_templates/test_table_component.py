@@ -111,14 +111,6 @@ class TestTableComponent:
 
         assert re.search(r'class="mvp-table[^"]*\bextra\b', html)
 
-    def test_the_stylesheet_is_sent_to_the_head(self, render):
-        html = render(
-            "<c-mvp-tables.table :table='table' /><c-portal name='head' />",
-            table=plain_table(),
-        )
-
-        assert "mvp_tables/tables.css" in html
-
     def test_a_part_written_after_the_rows_is_drawn_before_them(self, render):
         slot = marked("title-bar", "TITLEBAR")
         html = render(
@@ -714,6 +706,25 @@ class TestPlacedOnAFilteringPage:
             "mvp-table-pager",
         ):
             assert len(re.findall(rf'class="[^"]*{part_class}', page_html)) == 1
+
+
+class TestNoStylesheetLink:
+    def test_the_component_links_no_stylesheet(self, render):
+        html = render(
+            "<c-mvp-tables.table :table='table' /><c-portal name='head' />",
+            table=plain_table(),
+        )
+
+        assert '<link rel="stylesheet"' not in html
+
+    def test_the_django_tables2_template_links_no_stylesheet(self, render):
+        html = render(
+            "{% include 'django_tables2/bootstrap5-mvp.html' %}"
+            "<c-portal name='head' />",
+            table=plain_table(),
+        )
+
+        assert '<link rel="stylesheet"' not in html
 
 
 class TestColumnsScript:

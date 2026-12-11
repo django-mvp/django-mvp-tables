@@ -2,12 +2,11 @@
    band above a full-page table.
 
    Plain CSS, written against daisyUI's theme variables, so a table follows
-   whichever theme the page runs. Nothing here is a Tailwind utility: the
-   templates in this package are not scanned by django-mvp's stylesheet build,
-   so every rule they rely on is written out here.
+   whichever theme the page runs. Nothing here is a Tailwind utility: every
+   rule the templates rely on that is one comes from the scan in index.css.
 
-   The table templates send this file to the page's head portal themselves,
-   so a project links nothing. */
+   `python manage.py mvp_tailwind build` imports this file, through
+   index.css, into the project's stylesheet, so a project links nothing. */
 
 /* Column behaviour classes: a table author says how a column
    competes for width the way django-tables2 already asks them to say
