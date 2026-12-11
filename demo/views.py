@@ -147,6 +147,11 @@ class TableDemoView(MVPTableView):
         }
 
     @property
+    def table_layout(self):
+        """In a card, or straight on the page."""
+        return "fill" if self.config["surface"] == "page" else "card"
+
+    @property
     def table_fit(self):
         """The height choice."""
         return self.config["fit"]
@@ -202,11 +207,8 @@ class TableDemoView(MVPTableView):
         context["demo_filter"] = (
             "false" if self.config["filters"] == "off" else context.get("filter")
         )
-        context["demo_base"] = (
-            "table_view_fill.html"
-            if self.config["surface"] == "page"
-            else "table_view.html"
-        )
+        # The page template table_layout chooses, which this template extends.
+        context["demo_base"] = self.base_template_name
         context["demo_sections"] = [
             {
                 "title": title,

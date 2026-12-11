@@ -3,9 +3,10 @@
 A developer gives a model a page that shows its records as a django-tables2 table, on a
 django-mvp list page. `MVPTableView` keeps the list page's filterset, search, toolbar, add button
 and pagination, and draws the results through django-tables2, with its column headings for
-sorting. The page draws one table component in a card: a title bar with the title and the row
-count, a toolbar, a scrolling region holding the table, and a pager below. The card fits the
-screen, or grows with its rows. A table author also gets classes that set how each column takes width and wraps, and
+sorting. The page draws one table component, straight on the page or in a card: a title bar with
+the title and the row count, a toolbar, a scrolling region holding the table, and a pager below.
+The project picks that layout once for every table page, and a view may pick the other for its
+own page. The card fits the screen, or grows with its rows. A table author also gets classes that set how each column takes width and wraps, and
 alignment chosen from the model field behind each column.
 
 A user of the site reads the table without losing the column headings, sorts by a heading, searches
@@ -35,7 +36,7 @@ template block the developer can empty or replace on its own.
 **Acceptance scenarios**
 
 1. **Given** a view with `model` and `table_class`, **When** the page is requested, **Then** it
-   renders `table_view.html` with the table drawn by the `django_tables2/bootstrap5-mvp.html`
+   renders `table_view_fill.html` with the table drawn by the `django_tables2/bootstrap5-mvp.html`
    template pack, inside a scroll region.
 2. **Given** a view that declares `order_by`, **When** its module is imported, **Then**
    `ImproperlyConfigured` is raised naming the class and the table's `order_by` or
@@ -100,13 +101,39 @@ inside its region, and the row-header columns can stay in view while it does.
 9. **Given** a table page, **When** the user prints it, **Then** every row of the current page is
    printed across as many sheets as needed, with the heading and footer rows repeated.
 
+### US-3 — A developer sets the table page layout once for the project
+
+The developer chooses how every table page in the project draws its table, straight on the page
+or in a card, in one setting, and the table pages that come from installed apps follow it:
+
+```python
+MVP_CONFIG = {"table": {"layout": "card"}}
+```
+
+A single page that needs the other layout says so on its view with `table_layout = "fill"`. A
+reusable app leaves `table_layout` unset, so its pages match whatever project installs it.
+
+**Acceptance scenarios**
+
+1. **Given** no `MVP_CONFIG["table"]["layout"]`, **When** a table page renders, **Then** the view's
+   `table_layout` is `"fill"` and the page is `table_view_fill.html`.
+2. **Given** `MVP_CONFIG["table"]["layout"] = "card"`, **When** a table page whose view sets no
+   `table_layout` renders, **Then** the page is `table_view.html`.
+3. **Given** the setting at `"fill"` and a view with `table_layout = "card"`, **When** that view's
+   page renders, **Then** it is `table_view.html`, and every other table page stays `"fill"`.
+4. **Given** a view that sets `template_name`, **When** its page renders, **Then** that template is
+   used whatever the layout.
+5. **Given** a layout other than `"fill"` or `"card"`, **When** a table page renders, **Then**
+   `ImproperlyConfigured` is raised naming `MVP_CONFIG["table"]["layout"]` when the setting holds
+   it, or `<View>.table_layout` when the view does.
+
 ## Behaviour
 
 ### Views
 
 | Name | What it is |
 |---|---|
-| `mvp_tables.views.MVPTableViewMixin` | django-mvp's `MVPListViewMixin` with django-tables2's `SingleTableMixin`. `base_template_name = "table_view.html"`, `page_type = "table"` |
+| `mvp_tables.views.MVPTableViewMixin` | django-mvp's `MVPListViewMixin` with django-tables2's `SingleTableMixin`. `page_type = "table"`. `table_layout` reads `MVP_CONFIG["table"]["layout"]`, default `"fill"`, and `base_template_name` is that layout's template |
 | `mvp_tables.views.MVPTableView` | The mixin on `ListView` |
 
 - The table is the only paginator. `paginate_queryset` leaves the queryset whole, so the row query
@@ -123,8 +150,8 @@ inside its region, and the row-header columns can stay in view while it does.
 | Name | Takes | Draws |
 |---|---|---|
 | `<c-mvp-tables.django-table>` | `table`, `class`, `label`, `role` (default `region`), and the empty state's `empty_state`, `refinements`, `clear_refinements_url`, `directory`, `create_form`, `model_info` (read from the page when not passed) | The focusable scroll region around a table, rows pinned top and bottom (`table-pin-rows`). Adding `table-pin-cols` to `class` keeps row-header columns in view |
-| `table_view.html` | | The page: a card holding one `<c-mvp-tables.table>`. Its title is the title bar's, so `page.title` is empty. Blocks: `page.content` (the region swapped when the table changes), `page.table_container` (the card), `page.table` (the component), `page.title_bar`, `page.toolbar`, `page.pager`. Emptying a part's block leaves the part out |
-| `table_view_fill.html` | | The same table straight on the page with no card, meeting the shell's edges and filling the height. Chosen with `template_name` on the view |
+| `table_view.html` | | The `"card"` layout. The page: a card holding one `<c-mvp-tables.table>`. Its title is the title bar's, so `page.title` is empty. Blocks: `page.content` (the region swapped when the table changes), `page.table_container` (the card), `page.table` (the component), `page.title_bar`, `page.toolbar`, `page.pager`. Emptying a part's block leaves the part out |
+| `table_view_fill.html` | | The `"fill"` layout, the default: the same table straight on the page with no card, meeting the shell's edges and filling the height |
 | `django_tables2/bootstrap5-mvp.html` | | The template pack. Usable on any table via `Meta.template_name` or `DJANGO_TABLES2_TEMPLATE` |
 
 The view attributes `table_fit` (`"screen"`, the default, or `"content"`) and `table_filters_as`
@@ -162,6 +189,11 @@ does in a card. The stylesheet `mvp_tables/tailwind/tables.css` is built into th
 `python manage.py mvp_tailwind build`, through the `tailwind_css` the app names.
 
 ## Decisions
+
+- **The layout is the project's, not each view's.** A reusable app cannot know which layout its
+  host uses, so a page template it named would clash with the host's own pages. The layout is
+  read from `MVP_CONFIG["table"]["layout"]`, and a view overrides it with a class attribute.
+  `"fill"` is the default; `"card"` is one setting away.
 
 - **Ordering is the table's.** django-tables2 already has a whitelisted `order_by` and sortable
   headings, so a view-level ordering would be a second, competing source. The view refuses it at

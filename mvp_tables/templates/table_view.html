@@ -4,8 +4,9 @@
   A table page is django-mvp's standard page with one <c-mvp-tables.table> as
   the page's content, placed in a card. The page's title is the table's
   title, at the start of its title bar with the row count beside it, so
-  page.title is emptied here. table_view_fill.html puts the same table
-  straight on the page, filling it, by overriding page.table_container.
+  page.title is emptied here. This is the "card" table_layout;
+  table_view_fill.html, the "fill" layout, puts the same table straight on
+  the page, filling it, by overriding page.table_container.
 
   table_fit decides how the page meets the screen's height. "screen" (the
   default) fits the card inside the screen under the app header, so the page
