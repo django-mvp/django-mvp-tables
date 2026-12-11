@@ -93,7 +93,9 @@ class ProductTableView(MVPTableView):
 
 `MVPTableView` is django-mvp's list page with the results drawn as a
 django-tables2 table. It keeps the list page's filterset, pagination and page
-chrome, and renders through the `table_view.html` template.
+chrome, and draws the table straight on the page through the
+`table_view_fill.html` template, or in a card through `table_view.html`
+(see [Choosing the layout](#choosing-the-layout)).
 `MVPTableViewMixin` holds the same behaviour for composing with a view class
 of your own.
 
@@ -128,11 +130,16 @@ Everything else keeps its name: `table_view.html`, the
 `django_tables2/bootstrap5-mvp.html` template pack, the `mvp-col-*` classes and
 the `MVP_CONFIG["table"]["wrap"]` setting.
 
+django-mvp's table page drew its table in a card. This package draws it
+straight on the page unless told otherwise: set `MVP_CONFIG["table"]["layout"]`
+to `"card"` to keep the card (see [Choosing the layout](#choosing-the-layout)).
+
 ## The table page
 
-The page draws one [table component](#the-table-component) in a card. The page's
-title is the start of the card's title bar, with the number of rows in a badge
-beside it, and the page draws no title section above the card. Inside the card:
+The page draws one [table component](#the-table-component), straight on the
+page or in a card (see [Choosing the layout](#choosing-the-layout)). The page's
+title is the start of the table's title bar, with the number of rows in a badge
+beside it, and the page draws no title section above the table. The table has:
 
 1. **The title bar.** The title, the row count, and the add button at the end.
 2. **The toolbar.** The filter form with the filterset fields the view names in
@@ -145,9 +152,46 @@ beside it, and the page draws no title section above the card. Inside the card:
    numbered pages on a wide screen, and Previous, a page picker and Next on a
    phone.
 
+### Choosing the layout
+
+A table page has two layouts:
+
+| Layout | Template | The page |
+| --- | --- | --- |
+| `"fill"` (the default) | `table_view_fill.html` | The table sits straight on the page with no card. It meets the edges of the app shell, takes all the height under the app header and only its rows scroll. It ignores `table_fit` |
+| `"card"` | `table_view.html` | The table sits in a card, which fits the screen or grows with its rows as [`table_fit`](#fitting-the-screen) says |
+
+A project picks one layout for every table page in django-mvp's `MVP_CONFIG`:
+
+```python
+MVP_CONFIG = {
+    "table": {
+        "layout": "card",  # every table page draws its table in a card
+    },
+}
+```
+
+A view that wants the other layout for its own page sets `table_layout`:
+
+```python
+class ProductTableView(MVPTableView):
+    model = Product
+    table_class = ProductTable
+    table_layout = "fill"
+```
+
+The view's `table_layout` wins, then the setting, then `"fill"`. Any other value
+raises `ImproperlyConfigured`, naming the setting or the view it came from. A
+view that sets its own `template_name` renders that template whatever the
+layout.
+
+**A reusable app leaves `table_layout` unset**, so its table pages take the
+layout of the project that installs it and match the project's own pages.
+
 ### Fitting the screen
 
-`table_fit` on the view decides how the card meets the height of the screen:
+`table_fit` on the view decides how the card meets the height of the screen, in
+the `"card"` layout:
 
 | `table_fit` | The page |
 | --- | --- |
@@ -158,6 +202,7 @@ beside it, and the page draws no title section above the card. Inside the card:
 class ProductTableView(MVPTableView):
     model = Product
     table_class = ProductTable
+    table_layout = "card"
     table_fit = "content"
 ```
 
@@ -166,13 +211,6 @@ class ProductTableView(MVPTableView):
 `table_filters_as` on the view sets where the filter panel sits: `"drawer"` (the
 default) keeps it in a drawer over the table, opened from the Filters button, and
 `"beside"` puts it in a column next to the rows on a wide screen.
-
-### A table straight on the page
-
-Set `template_name = "table_view_fill.html"` on the view to draw the same table
-with no card. It meets the edges of the app shell, takes all the height under
-the app header and only its rows scroll. Use it for a table that is the
-application rather than a section of a page. It ignores `table_fit`.
 
 ### Surfaces and edges
 

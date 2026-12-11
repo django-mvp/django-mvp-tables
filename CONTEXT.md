@@ -29,8 +29,10 @@ _Avoid_: grid, datatable.
 
 **Table page**:
 A page whose results are a table: django-mvp's standard page with one table
-component as its content, in a card (`table_view.html`) or filling the page
-(`table_view_fill.html`). `table_fit` says whether the card fits the screen or
+component as its content, filling the page (`table_view_fill.html`, the
+default) or in a card (`table_view.html`). That choice is the page's layout:
+the project sets it in `MVP_CONFIG["table"]["layout"]` and a view may override
+it with `table_layout`. `table_fit` says whether the card fits the screen or
 grows with its rows. One table per page.
 _Avoid_: table view (that is the class, below), grid page.
 

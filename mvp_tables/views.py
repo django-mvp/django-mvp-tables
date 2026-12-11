@@ -16,8 +16,12 @@ from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from django.views.generic.list import ListView
 from django_tables2.views import SingleTableMixin
+from mvp.config import MVP_CONFIG
 from mvp.filters import SortFilter
 from mvp.views.list import MVPListViewMixin
+
+#: The page template each ``table_layout`` renders.
+LAYOUT_TEMPLATES = {"fill": "table_view_fill.html", "card": "table_view.html"}
 
 
 class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
@@ -34,9 +38,13 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
     not, and the page context the footer reads is republished from the table's
     own page. ``paginate_by`` is the one control: it sets the page size, and
     leaving it unset means no pagination rather than a size nobody chose.
+
+    The page is drawn in one of two layouts, ``table_layout``: ``"fill"``
+    puts the table straight on the page, ``"card"`` puts it in a card. The
+    project sets it once in ``MVP_CONFIG["table"]["layout"]``; a view sets
+    ``table_layout`` as a class attribute to override it for its own page.
     """
 
-    base_template_name = "table_view.html"
     page_type = "table"
     page_class = "mvp-table-page"
     #: A table is as wide as the page allows: its columns need the room.
@@ -51,6 +59,42 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
     #: in sight; ``"content"`` lets the card be as tall as its rows, so the
     #: page scrolls and the table never does.
     table_fit = "screen"
+
+    @property
+    def table_layout(self):
+        """The project's table page layout, ``"fill"`` when it names none.
+
+        Read from ``MVP_CONFIG["table"]["layout"]``. A reusable app leaves
+        this alone so the host project decides; a view that wants one layout
+        whatever the project says sets ``table_layout = "card"`` (or
+        ``"fill"``) as a class attribute.
+        """
+        return MVP_CONFIG.get("table", {}).get("layout", "fill")
+
+    @property
+    def base_template_name(self):
+        """The page template for ``table_layout``.
+
+        django-mvp tries a view's ``template_name`` and the model's own
+        templates first, so a view that names its template keeps it.
+
+        Raises:
+            ImproperlyConfigured: ``table_layout`` is neither ``"fill"`` nor
+                ``"card"``. The message names the setting when the value came
+                from it, and the view when the view set it.
+        """
+        layout = self.table_layout
+        try:
+            return LAYOUT_TEMPLATES[layout]
+        except KeyError:
+            if type(self).table_layout is MVPTableViewMixin.table_layout:
+                source = 'MVP_CONFIG["table"]["layout"]'
+            else:
+                source = f"{type(self).__name__}.table_layout"
+            choices = " or ".join(f'"{name}"' for name in LAYOUT_TEMPLATES)
+            raise ImproperlyConfigured(
+                f"{source} is {layout!r}; a table page layout is {choices}."
+            ) from None
 
     def __init_subclass__(cls, **kwargs):
         """Refuse ``order_by`` on the view as the class is defined.

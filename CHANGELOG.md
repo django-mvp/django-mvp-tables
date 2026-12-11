@@ -22,6 +22,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `MVP_CONFIG["table"]["layout"]` sets the layout of every table page in a
+  project, `"fill"` or `"card"`, and `table_layout` on a view overrides it for
+  that page. A reusable app's table pages now take the host project's layout
+  without naming a template. An unknown value raises `ImproperlyConfigured`.
+
+### Changed
+
+- **Breaking:** a table page now draws its table straight on the page
+  (`table_view_fill.html`) by default, instead of in a card. Set
+  `MVP_CONFIG["table"]["layout"] = "card"` to restore the card on every page,
+  or `table_layout = "card"` on a view for one page. A view that sets its own
+  `template_name` is unaffected.
+
 ## [v0.3.1] - 2026-12-11
 
 ### Changed

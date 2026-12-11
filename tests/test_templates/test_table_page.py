@@ -124,7 +124,9 @@ class TestTableViewTemplate:
     def test_table_fit_decides_whether_the_page_fills_the_screen(
         self, rf, product, fit, fills_the_screen
     ):
-        soup = _beautiful_soup()(_render_table_view(rf, table_fit=fit), "html.parser")
+        soup = _beautiful_soup()(
+            _render_table_view(rf, table_layout="card", table_fit=fit), "html.parser"
+        )
 
         assert (soup.find(class_="mvp-page-fill") is not None) is fills_the_screen
         # The panel's own footer is not the shell's.
@@ -137,9 +139,11 @@ class TestTableViewTemplate:
 
     @pytest.mark.django_db
     def test_the_table_is_in_a_card_and_the_fill_page_has_none(self, rf, product):
-        card = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        card = _beautiful_soup()(
+            _render_table_view(rf, table_layout="card"), "html.parser"
+        )
         fill = _beautiful_soup()(
-            _render_table_view(rf, template_name="table_view_fill.html"), "html.parser"
+            _render_table_view(rf, table_layout="fill"), "html.parser"
         )
 
         assert card.select_one(".mvp-table-page-card .mvp-table") is not None

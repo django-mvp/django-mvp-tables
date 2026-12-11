@@ -333,3 +333,79 @@ class TestTableViewTitleLayout:
 
         assert MVPTableView().get_page_title_layout() == "default"
         assert MVPListView().get_page_title_layout() == "inline"
+
+
+class TestTableViewLayout:
+    @staticmethod
+    def set_layout(monkeypatch, **table):
+        """Stand in for a project's ``MVP_CONFIG["table"]``."""
+        monkeypatch.setitem(MVP_CONFIG, "table", table)
+
+    @staticmethod
+    def template_names(view_class):
+        view = view_class()
+        view.object_list = Product.objects.none()
+        return view.get_template_names()
+
+    def test_with_no_setting_a_table_page_fills_the_page(self, monkeypatch):
+        self.set_layout(monkeypatch)
+
+        assert MVPTableView().table_layout == "fill"
+
+    def test_the_setting_chooses_the_layout_of_every_table_page(self, monkeypatch):
+        self.set_layout(monkeypatch, layout="card")
+
+        assert MVPTableView().table_layout == "card"
+
+    def test_a_view_overrides_the_setting_for_its_own_page(self, monkeypatch):
+        self.set_layout(monkeypatch, layout="fill")
+
+        class CardTableView(MVPTableView):
+            model = Product
+            table_class = ProductTable
+            table_layout = "card"
+
+        assert CardTableView().table_layout == "card"
+        assert self.template_names(CardTableView)[-1] == "table_view.html"
+
+    @pytest.mark.parametrize(
+        ("layout", "template"),
+        [("fill", "table_view_fill.html"), ("card", "table_view.html")],
+    )
+    def test_the_layout_chooses_the_page_template(self, monkeypatch, layout, template):
+        self.set_layout(monkeypatch, layout=layout)
+
+        names = self.template_names(_plain_table_view_class())
+
+        assert names[-1] == template
+        assert "table_view.html" not in names[:-1]
+        assert "table_view_fill.html" not in names[:-1]
+
+    def test_a_view_naming_its_own_template_still_renders_it(self, monkeypatch):
+        self.set_layout(monkeypatch, layout="card")
+
+        class OwnTemplateTableView(MVPTableView):
+            model = Product
+            table_class = ProductTable
+            template_name = "table_view_fill.html"
+
+        assert self.template_names(OwnTemplateTableView)[0] == "table_view_fill.html"
+
+    def test_an_unknown_setting_is_refused_naming_the_setting(self, monkeypatch):
+        self.set_layout(monkeypatch, layout="grid")
+
+        with pytest.raises(
+            ImproperlyConfigured, match=r'MVP_CONFIG\["table"\]\["layout"\]'
+        ):
+            self.template_names(_plain_table_view_class())
+
+    def test_an_unknown_view_value_is_refused_naming_the_view(self, monkeypatch):
+        self.set_layout(monkeypatch, layout="card")
+
+        class GridTableView(MVPTableView):
+            model = Product
+            table_class = ProductTable
+            table_layout = "grid"
+
+        with pytest.raises(ImproperlyConfigured, match=r"GridTableView\.table_layout"):
+            self.template_names(GridTableView)
