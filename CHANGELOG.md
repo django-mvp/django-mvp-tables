@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the table rules are built into your project's stylesheet and
+  the table template and the table component no longer link `tables.css`. Run
+  `python manage.py mvp_tailwind build` with a project entry stylesheet that
+  imports `./_apps.css`, and load the file it builds; a page that loads only
+  django-mvp's prebuilt stylesheet has no table rules. The README says how.
+- django-mvp 0.50.0 or later is required, for the `mvp_tailwind` build and the
+  `tailwind_css` an app names.
+- The demo builds its own stylesheet with `python manage.py mvp_tailwind build`
+  (`npm install` first), and loads that one file.
+
 ## [v0.3.0] - 2026-12-11
 
 ### Added

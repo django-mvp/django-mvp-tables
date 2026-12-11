@@ -340,9 +340,7 @@ class TestDocumentedClassesMatchShipped:
         return set(re.findall(r"`(mvp-col-[a-z0-9-]+)`", text))
 
     def _shipped_classes(self):
-        text = (
-            REPO_ROOT / "mvp_tables" / "static" / "mvp_tables" / "tables.css"
-        ).read_text()
+        text = (REPO_ROOT / "mvp_tables" / "tailwind" / "tables.css").read_text()
         shipped = set(re.findall(r"\.(mvp-col-[a-z0-9-]+)\s*\{", text))
         assert shipped, "no mvp-col classes found, so the comparison checks nothing"
         return shipped

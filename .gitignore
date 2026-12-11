@@ -66,3 +66,10 @@ dist
 
 # The demo documentation build, made by manage.py build_docs.
 demo/docs/_build/
+demo/assets/_apps.css
+node_modules/
+demo/static/demo/app.css
+
+# Installed by the demo's build; the exact versions are in package.json.
+package-lock.json
+.tailwind-build.lock

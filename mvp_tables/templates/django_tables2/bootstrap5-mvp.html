@@ -1,11 +1,10 @@
 {% load django_tables2 %}
 {% load i18n l10n static mvp_tables %}
 {% comment %}
-  This package's stylesheet and script, sent to the layout's head portal once per page
-  however many tables and toolbars the page draws.
+  This package's script, sent to the layout's head portal once per page however many
+  tables and toolbars the page draws. Its rules are built into the project's stylesheet.
 {% endcomment %}
 <c-portal to="head">
-  <link rel="stylesheet" href="{% static 'mvp_tables/tables.css' %}" />
   <script src="{% static 'mvp_tables/columns.js' %}" defer></script>
 </c-portal>
 {% block table-wrapper %}
