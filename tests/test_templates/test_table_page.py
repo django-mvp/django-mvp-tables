@@ -776,3 +776,12 @@ class TestTablePageUpdatesInPlace:
 
         thead = _beautiful_soup()(html, "html.parser").find("thead")
         assert thead.get("hx-boost") is None
+
+
+class TestColumnsScript:
+    @pytest.mark.django_db
+    def test_the_table_page_sends_the_columns_script_to_the_head(self, rf, product):
+        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+
+        scripts = [tag["src"] for tag in soup.head.find_all("script", src=True)]
+        assert any(src.endswith("mvp_tables/columns.js") for src in scripts)

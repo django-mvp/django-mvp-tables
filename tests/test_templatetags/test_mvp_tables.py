@@ -355,3 +355,12 @@ class TestRegionSwap:
 
     def test_the_result_is_safe_markup(self):
         assert isinstance(region_swap("results"), SafeString)
+
+
+class TestBadgeClasses:
+    def test_the_tag_passes_variant_style_and_size_in_that_order(self, render):
+        markup = render(
+            "{% load mvp_tables %}{% badge_classes 'error' 'outline' 'lg' %}"
+        )
+
+        assert markup == "badge badge-lg badge-outline badge-error"

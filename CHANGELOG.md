@@ -22,8 +22,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `IconColumn` draws an icon in place of a cell's value: the same icon on every
+  row, or one chosen by the stored value, with a colour, a size, an accessible
+  name and tooltip from `label`, and a link when the column has `linkify`. An
+  icon chosen by value carries the class `mvp-<column>-<value>`.
+- `ChoiceBadgeColumn` draws a choice field's label as a badge, coloured by the
+  stored value through `variants`, with an optional icon, a style, a size and an
+  alignment. Each badge carries the class `mvp-<column>-<value>`, and the export
+  is the label.
+- `BadgesColumn` draws a row's related items as badges: the first `limit` of
+  them, and a button that opens a popover listing every item. Each badge can link
+  through `linkify_item`, take a `variant` or a hex `color` the item stores, an
+  icon, a style and a size. The export is every item, comma-separated.
+- `Badge` draws one badge as safe markup, a link when it has an address, with
+  `Badge.class_list` for the classes alone. Its `color` replaces `variant` only
+  when it is a hex colour, and any other value is dropped. `CellValues` holds what
+  the badge and icon columns share, for a column you write yourself. The
+  `{% badge_classes %}` template tag gives a template the same classes as
+  `Badge.class_list`.
+
 ### Changed
 
+- django-easy-icons is now a direct requirement of the package, so a project that
+  installs it gets the icon library the columns draw with and does not rely on
+  django-mvp bringing it in.
 - The fill page (`table_view_fill.html`) now has the same `base-100` background as
   a card, and the table's header row and pinned cells take that colour too, so
   the table looks as it does in a card, edge to edge. To keep the table on the

@@ -24,8 +24,10 @@ scrolling region with a sticky heading row, and the pager), the template that dr
 table in django-mvp's markup, and the classes that set how each column wraps
 and aligns.
 
-It stays out of everything django-tables2 and django-mvp already do. Columns,
-ordering and row data are the table's, written with django-tables2 as usual.
+It stays out of everything django-tables2 and django-mvp already do. Ordering
+and row data are the table's, and a table is declared with django-tables2 as
+usual. The package adds a few columns of its own alongside django-tables2's,
+subclasses of its `Column` that take every argument it takes.
 Search, filters, the toolbar and the page shell are django-mvp's, and a table
 page uses them unchanged. There are no models, no migrations and no URLs here.
 
@@ -450,6 +452,165 @@ cell stays, so the column keeps its width and its position in the row, and an
 orderable column keeps the control that sorts by it. `verbose_name=""` is the
 usual way to say it.
 
+A table's `Meta.attrs` for `td` and `th` do not reach these three columns: each
+sets its own `td` (and `th` when it is centred), which replaces the table's. To
+put an attribute on their cells, give it in the column's own `attrs`, where it
+is kept beside the column's classes.
+
+### Showing an icon
+
+`IconColumn` draws an icon in place of the cell's value. The icon is the same on
+every row, or chosen by the row's stored value:
+
+```python
+from mvp_tables.columns import IconColumn
+
+
+class SampleTable(tables.Table):
+    open = IconColumn(icon="view", label="Open sample", linkify=True, verbose_name="")
+    kind = IconColumn(icons={"rock": "sample.rock", "water": "sample.water"})
+    access = IconColumn(
+        icons={"open": "unlock", "restricted": "lock"},
+        variant={"open": "success", "restricted": "error"},
+    )
+    has_image = IconColumn(icons={True: "image"}, label={True: "Has an image"})
+```
+
+Icons are drawn through django-easy-icons, so any name your project's icon packs
+register works. A name it cannot find behaves as `EASY_ICONS_FAIL_SILENTLY` says:
+an empty icon when it is set, an error when it is not.
+
+| Argument | Meaning |
+| --- | --- |
+| `icon` | The icon's name, the same on every row, or a callable taking any of `value`, `record` and `table`. A column with `icon` and no `accessor` or `empty_values` draws on every row and is not sortable unless you say `orderable=True`. |
+| `icons` | A mapping of stored value to icon name. A value it does not hold draws nothing, so a boolean column maps only the values you want drawn. A choice field is looked up by its stored value, not by the label the cell shows. |
+| `variant` | The icon's colour, as a daisyUI colour name, a mapping of stored value to one, or a callable. Without it the icon takes the text colour. |
+| `label` | What the icon means, as a string, a mapping of stored value or a callable. It is the icon's accessible name and its tooltip, and the icon itself is hidden from assistive technology. Without it the name is the cell's displayed value, and for a fixed icon the column heading. |
+| `size` | `sm`, `md` (the default) or `lg`. |
+
+A fixed icon whose heading is empty (`verbose_name=""`) needs a `label`, or its
+accessible name is empty.
+
+An icon chosen by value carries the class `mvp-<column>-<value>`, the column's
+name and the stored value each lowercased and joined with hyphens, so a project
+can style one value with its own CSS: `mvp-kind-rock` for `"rock"` in a column
+named `kind`. A fixed icon carries none. With `linkify`, the icon is the link.
+The column is centred and as narrow as its icon; a class in the column's `attrs`
+is added to those, and an alignment or wrap class of yours replaces the
+column's own.
+
+In an export the column's value is its text: the label when one is given,
+otherwise the displayed value, and never markup. Every value that goes into a
+cell is escaped.
+
+A table drawn without this package's template pack still draws the icons and
+badges, but not the stylesheet and script that style them. Use the template pack
+(`DJANGO_TABLES2_TEMPLATE` or `Meta.template_name`) to get them.
+
+### Showing a choice as a badge
+
+`ChoiceBadgeColumn` draws a choice field's label as a badge, coloured by the
+stored value:
+
+```python
+from mvp_tables.columns import ChoiceBadgeColumn
+
+
+class SampleTable(tables.Table):
+    status = ChoiceBadgeColumn(
+        variants={"draft": "neutral", "in_review": "info", "published": "success"},
+        icons={"published": "check"},
+    )
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `variants` | A mapping of stored value to a daisyUI colour name, or a callable taking any of `value`, `record` and `table`. A value it does not hold is neutral. |
+| `icons` | A mapping of stored value to an icon name, or a callable. The icon is drawn before the label and hidden from assistive technology. |
+| `style` | `soft` (the default), `outline`, `dash`, `solid` or `ghost`. |
+| `size` | `xs`, `sm` (the default), `md` or `lg`. |
+| `align` | `center` (the default), `start` or `end`. |
+
+Mappings are read by the stored value, not by the label the cell shows. Each
+badge carries the class `mvp-<column>-<value>`, the column's name and the stored
+value each lowercased and joined with hyphens, so a project can style one value
+with its own CSS: `mvp-status-in-review` for `"in_review"` in a column named
+`status`. A row whose value is empty shows the column's `default` and no badge.
+Sorting is by the stored value, as for any field column. A class in the column's
+`attrs` is added to the column's own, and an alignment or wrap class of yours
+replaces the column's own.
+
+In an export the column's value is the choice's label. Every value that goes into
+a cell is escaped.
+
+### Showing related items as badges
+
+`BadgesColumn` draws a row's related items, from a many-to-many field or a reverse
+relation, as a row of badges. The first few are badges, and a button states how
+many more there are and opens a popover listing every item:
+
+```python
+from django.urls import reverse
+from mvp_tables.columns import BadgesColumn
+
+
+class SampleTable(tables.Table):
+    keywords = BadgesColumn(
+        color=lambda keyword: keyword.color or None,
+        linkify_item=lambda record: f"{reverse('samples')}?keywords={record.pk}",
+    )
+    contributors = BadgesColumn(
+        icon="person", variant="neutral", style="ghost", limit=2
+    )
+```
+
+It takes every argument django-tables2's `ManyToManyColumn` takes (`transform`,
+`filter`, `linkify_item`) and these:
+
+| Argument | Meaning |
+| --- | --- |
+| `limit` | How many badges to draw before the rest fold into a button that opens the full list. `3` by default; `None` draws every item and no button. |
+| `wrap` | `True` lets the badges wrap onto more lines. By default they stay on one line. |
+| `variant` | A daisyUI colour name for every badge, or a callable taking the item and returning one. |
+| `color` | A callable taking the item and returning a hex colour (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`), for an item that stores its own. It wins over `variant`; when it returns nothing, or anything that is not a hex colour, `variant` applies. |
+| `icon` | An icon name drawn in every badge, or a callable taking the item. The icon is hidden from assistive technology. |
+| `style` | `soft` (the default), `outline`, `dash`, `solid` or `ghost`. |
+| `size` | `xs`, `sm` (the default), `md` or `lg`. |
+
+The badges are aligned to the start of the column, as text is. `linkify_item`
+turns each badge into a link, in the row and in the popover. A row with no items
+shows the column's `default`.
+
+The button's accessible name states the count and names the items it holds, and
+the popover lists every item under a title naming the row and the column. The
+title names the row with `str()` of a model instance; a table over dictionaries
+or other rows gives the column's heading alone. The popover opens under its
+button, stays on the screen, and closes on scroll, Escape or a click outside it.
+Its id is built from the table, the column's name and the row's position, so it
+needs no primary key and stays unique with two tables on one page.
+
+django-tables2 asks each row for its related items, so `prefetch_related` the
+relation on the table's queryset to avoid a query per row. The column sets no
+value class: an item is not the row's stored value.
+
+In an export the column's value is every item as `transform` gives it,
+comma-separated, and never markup. Every value that goes into a cell is escaped.
+
+### Drawing a badge or a cell of your own
+
+`mvp_tables.badges.Badge` is the badge the badge columns draw with. It is a
+frozen dataclass; `Badge(text="Open", variant="success", href="/open/").render()`
+returns the markup, a link when `href` is set and a span when it is not. Its
+`color` takes a hex colour (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`); any other
+value is ignored and `variant` applies. `Badge.class_list(variant, style, size)`
+gives the class list alone, the same string `{% badge_classes %}` prints.
+
+`mvp_tables.columns.CellValues` holds what every column of the package uses, as
+static methods, for a column you write yourself: `setting` resolves a constant,
+a mapping or a callable for a cell's value, `stored` reads the value behind a
+choice's label, `value_class` builds the `mvp-<column>-<value>` class, and
+`merge_attrs` adds a column's classes to the `attrs` a developer gave it.
+
 ## Components
 
 | Component | Takes | Draws |
@@ -658,6 +819,17 @@ class ProductTable(tables.Table):
         template_name = "django_tables2/bootstrap5-mvp.html"
 ```
 
+## Template tags
+
+Load them with `{% load mvp_tables %}`.
+
+| Tag | What it gives |
+| --- | --- |
+| `{% badge_classes variant style size %}` | The class list of one badge, such as `badge badge-sm badge-soft badge-success`. The badge columns draw with the same list, so a cell you write by hand matches them. `style` is `soft`, `outline`, `dash`, `solid` or `ghost` (`solid` adds no style class), `size` is `xs`, `sm`, `md` or `lg`. |
+| `{% table_cell_attrs column table %}` | A column's cell attributes with the wrap and alignment classes filled in. |
+| `{% column_alignment_class column table %}` | The alignment class inferred for a column. |
+| `{% row_header_columns table %}` | The column names a table declares as row headers. |
+
 ## Printing
 
 A table page prints every row of the page being viewed, running across as many
@@ -699,8 +871,12 @@ this package in a browser while working on it:
 ```bash
 uv run python manage.py migrate
 uv run python manage.py seed_demo
+uv run python manage.py seed_samples
 uv run python manage.py runserver
 ```
+
+`seed_samples` fills the samples table at `/samples/` and the column options page at
+`/columns/`. It replaces any samples already there and runs only with `DEBUG` on.
 
 ## License
 

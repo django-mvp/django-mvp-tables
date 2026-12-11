@@ -54,6 +54,25 @@ none gets the project's default for wrapping and an alignment inferred from
 the column's kind.
 _Avoid_: column style, column format.
 
+**Column**:
+One of the columns this package adds to django-tables2's own, in
+`mvp_tables.columns`: a subclass of django-tables2's `Column` that takes every
+argument it takes. A host project declares one on a table like any other column.
+_Avoid_: field (a field belongs to a model), widget.
+
+**Badge**:
+One item drawn in the theme's badge markup: its label as text, a colour, a style
+and a size, and optionally an icon and a link. A choice column draws one per cell;
+a badges column draws one per related item.
+_Avoid_: tag, chip, pill.
+
+**Value class**:
+The class `mvp-<column>-<value>` that a column puts on a cell whose icon or
+badge is chosen by the row's stored value, so the host project can style one
+value with its own CSS. A cell whose content is the same on every row carries
+none.
+_Avoid_: state class, modifier.
+
 **Table component**:
 The component `c-mvp-tables.table`: a table placed on any page, in a card or in
 a dialog, with the parts declared inside it. It draws the rows and no surface of
