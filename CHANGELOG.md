@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- django-easy-icons ? and django-mvp 0.51 are allowed.
+- django-easy-icons 0.7 and django-mvp 0.52 are allowed.
 - **Breaking:** a table page now draws its table straight on the page
   (`table_view_fill.html`) by default, instead of in a card. Set
   `MVP_CONFIG["table"]["layout"] = "card"` to restore the card on every page,
