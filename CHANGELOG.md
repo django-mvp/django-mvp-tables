@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-14
+
 ### Added
 
 - `MVP_CONFIG["table"]["layout"]` sets the layout of every table page in a
