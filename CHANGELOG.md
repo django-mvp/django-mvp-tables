@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.4.1] - 2026-12-28
+
+### Changed
+
+- The lock file, used for development and CI, moves to django-mvp to 0.52.1, django-easy-icons to 0.7.0, django-mvp-sphinx to 0.13.6, daisy-cotton to 0.4.0 and sphinx-daisyui to 0.6.0
+
+- CI no longer runs on draft pull requests, and a change that only touches documentation skips the test suite. The required checks keep their names and report as passed. A failing test run on `main` opens a "Tests failing on main" issue, and changes are recorded as files in `changelog.d/`.
+
+- django-mvp-sphinx 0.14 is allowed for the demo documentation.
+
 ## [v0.4.0] - 2026-12-14
 
 ### Added
