@@ -45,7 +45,6 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
     ``table_layout`` as a class attribute to override it for its own page.
     """
 
-    page_type = "table"
     page_class = "mvp-table-page"
     #: A table is as wide as the page allows: its columns need the room.
     page_width = "full"

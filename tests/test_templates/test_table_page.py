@@ -13,10 +13,10 @@ from pathlib import Path
 import django_filters
 import django_tables2 as tables
 import pytest
+from bs4 import BeautifulSoup
 from django.utils.translation import override
 from mvp.config import MVP_CONFIG
 from mvp.filters import SearchFilter
-from mvp.fixtures import _beautiful_soup
 
 from demo.forms import ProductForm
 from demo.models import Product
@@ -83,7 +83,7 @@ class TestTableArea:
 
     def test_carries_the_pinned_row_class(self, cotton_render_string):
         html = self._render(cotton_render_string)
-        region = _beautiful_soup()(html, "html.parser").find(attrs={"role": "region"})
+        region = BeautifulSoup(html, "html.parser").find(attrs={"role": "region"})
         assert region is not None
         assert "table-pin-rows" in region.get("class", [])
 
@@ -93,12 +93,12 @@ class TestTableArea:
             "<c-mvp-tables.django-table :table='table' label='Products' />",
             context={"table": table},
         )
-        region = _beautiful_soup()(html, "html.parser").find(attrs={"role": "region"})
+        region = BeautifulSoup(html, "html.parser").find(attrs={"role": "region"})
         assert region["aria-label"] == "Products"
 
     def test_accessible_name_falls_back_to_a_default(self, cotton_render_string):
         html = self._render(cotton_render_string)
-        region = _beautiful_soup()(html, "html.parser").find(attrs={"role": "region"})
+        region = BeautifulSoup(html, "html.parser").find(attrs={"role": "region"})
         assert region["aria-label"]
 
     def test_is_a_keyboard_reachable_tab_stop(self, cotton_render_string):
@@ -109,7 +109,7 @@ class TestTableArea:
 class TestTableViewTemplate:
     @pytest.mark.django_db
     def test_the_title_and_the_count_are_in_the_title_bar(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
 
         bar = soup.select_one(".mvp-table-title-bar")
         assert len(soup.find_all("h2")) == 1
@@ -124,7 +124,7 @@ class TestTableViewTemplate:
     def test_table_fit_decides_whether_the_page_fills_the_screen(
         self, rf, product, fit, fills_the_screen
     ):
-        soup = _beautiful_soup()(
+        soup = BeautifulSoup(
             _render_table_view(rf, table_layout="card", table_fit=fit), "html.parser"
         )
 
@@ -139,12 +139,8 @@ class TestTableViewTemplate:
 
     @pytest.mark.django_db
     def test_the_table_is_in_a_card_and_the_fill_page_has_none(self, rf, product):
-        card = _beautiful_soup()(
-            _render_table_view(rf, table_layout="card"), "html.parser"
-        )
-        fill = _beautiful_soup()(
-            _render_table_view(rf, table_layout="fill"), "html.parser"
-        )
+        card = BeautifulSoup(_render_table_view(rf, table_layout="card"), "html.parser")
+        fill = BeautifulSoup(_render_table_view(rf, table_layout="fill"), "html.parser")
 
         assert card.select_one(".mvp-table-page-card .mvp-table") is not None
         assert fill.select_one(".mvp-table-page-card") is None
@@ -159,9 +155,7 @@ class TestTableViewTemplate:
     ):
         html = _render_table_view(rf, table_filters_as=filters_as)
 
-        panel = _beautiful_soup()(html, "html.parser").select_one(
-            ".mvp-table-filter-panel"
-        )
+        panel = BeautifulSoup(html, "html.parser").select_one(".mvp-table-filter-panel")
         assert panel["data-mvpl-behavior"] == behaviour
 
     @pytest.mark.django_db
@@ -185,8 +179,8 @@ class TestTableViewTemplate:
             extra_context={"override": block},
         )
 
-        assert _beautiful_soup()(kept, "html.parser").select_one(part) is not None
-        assert _beautiful_soup()(emptied, "html.parser").select_one(part) is None
+        assert BeautifulSoup(kept, "html.parser").select_one(part) is not None
+        assert BeautifulSoup(emptied, "html.parser").select_one(part) is None
 
     @pytest.mark.django_db
     @pytest.mark.parametrize(
@@ -199,7 +193,7 @@ class TestTableViewTemplate:
             extra_context={"override": block},
         )
 
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         assert soup.find(id="replacement") is not None
         assert soup.find(class_="mvp-table-page-region") is not None
 
@@ -207,7 +201,7 @@ class TestTableViewTemplate:
     def test_pagination_bar_carries_the_range_being_shown(self, rf, product):
         ProductFactory.create_batch(4)
         html = _render_table_view(rf, paginate_by=2, query="?page=2")
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         count = soup.find(class_="mvp-list-footer").find(
             string=re.compile(r"\d+\u2013\d+")
         )
@@ -217,14 +211,12 @@ class TestTableViewTemplate:
 
     @pytest.mark.django_db
     def test_a_single_page_renders_no_pagination_bar(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
         assert soup.find(class_="mvp-list-footer") is None
 
     @pytest.mark.django_db
     def test_unpaginated_view_renders_no_pagination_bar(self, rf, product):
-        soup = _beautiful_soup()(
-            _render_table_view(rf, paginate_by=None), "html.parser"
-        )
+        soup = BeautifulSoup(_render_table_view(rf, paginate_by=None), "html.parser")
         count = soup.find(class_="mvp-page-fill").find(
             string=re.compile(r"\d+\u2013\d+")
         )
@@ -271,7 +263,7 @@ class TestTableViewTemplate:
                 fields = ("price",)
 
         html = _render_table_view(rf, table_class=FootedProductTable)
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         cell = soup.find("tfoot").find("td")
         assert "text-end" in cell.get("class", []), "DecimalField, so trailing"
         assert "mvp-col-nowrap" in cell.get("class", [])
@@ -308,7 +300,7 @@ class TestColumnBehaviourClasses:
         html = cotton_render_string(
             "<c-mvp-tables.django-table :table='table' />", context={"table": table}
         )
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         row = soup.find("tbody").find("tr")
         return row.find_all("td")
 
@@ -366,7 +358,7 @@ class TestTheFilterFormKeepsTheColumnSort:
     """Searching or filtering keeps the order a column heading chose."""
 
     def _sort_inputs(self, html, name="sort"):
-        form = _beautiful_soup()(html, "html.parser").find("form", id="filterForm")
+        form = BeautifulSoup(html, "html.parser").find("form", id="filterForm")
         return form.find_all("input", attrs={"type": "hidden", "name": name})
 
     @pytest.mark.django_db
@@ -418,7 +410,7 @@ class TestInferredAlignment:
         html = cotton_render_string(
             "<c-mvp-tables.django-table :table='table' />", context={"table": table}
         )
-        return _beautiful_soup()(html, "html.parser")
+        return BeautifulSoup(html, "html.parser")
 
     def _cells_by_column(self, soup, table):
         names = list(table.columns.names())
@@ -502,7 +494,7 @@ class TestRowHeaderCells:
         html = cotton_render_string(
             "<c-mvp-tables.django-table :table='table' />", context={"table": table}
         )
-        return _beautiful_soup()(html, "html.parser").find("tbody").find("tr")
+        return BeautifulSoup(html, "html.parser").find("tbody").find("tr")
 
     def test_a_declared_column_renders_as_a_row_header(self, cotton_render_string):
         row = self._row(cotton_render_string, self._table(("icon",)))
@@ -537,7 +529,7 @@ class TestRowHeaderCells:
             "<c-mvp-tables.django-table :table='table' />",
             context={"table": self._table(("icon",))},
         )
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         headings = soup.find("thead").find_all("th")
         assert [heading.get("scope") for heading in headings] == ["col"] * 3
 
@@ -595,7 +587,7 @@ class TestFalseyColumnHeading:
         html = cotton_render_string(
             "<c-mvp-tables.django-table :table='table' />", context={"table": table}
         )
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
         return soup.find("thead").find_all("th")
 
     def test_a_false_heading_prints_nothing(self, cotton_render_string):
@@ -622,7 +614,7 @@ class TestTableCreateDialog:
     def test_the_create_dialog_is_drawn_once_on_an_empty_table(self, rf):
 
         html = _render_table_view(rf, create_form_class=ProductForm)
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
 
         assert len(soup.find_all(id="createModal")) == 1
         empty = soup.find("tbody").find(class_="mvp-list-empty")
@@ -632,9 +624,7 @@ class TestTableCreateDialog:
 class TestTableFilterPanelRefresh:
     @pytest.mark.django_db
     def test_clear_all_in_the_empty_table_refreshes_the_panel(self, rf):
-        soup = _beautiful_soup()(
-            _render_table_view(rf, query="?q=nothing"), "html.parser"
-        )
+        soup = BeautifulSoup(_render_table_view(rf, query="?q=nothing"), "html.parser")
 
         empty = soup.find("tbody").find(class_="mvp-list-empty")
         clear = empty.find("a", href="/products/")
@@ -646,7 +636,7 @@ class TestTableFillerRow:
     def test_a_table_with_rows_ends_in_a_filler_row_hidden_from_readers(
         self, rf, product
     ):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
 
         rows = soup.find("tbody").find_all("tr")
         assert "mvp-table-filler" in rows[-1]["class"]
@@ -655,14 +645,14 @@ class TestTableFillerRow:
 
     @pytest.mark.django_db
     def test_the_filler_cell_spans_every_column(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
 
         cell = soup.find(class_="mvp-table-filler").find("td")
         assert int(cell["colspan"]) == len(soup.find("thead").find_all("th"))
 
     @pytest.mark.django_db
     def test_a_table_with_no_records_offers_the_create_action_in_its_body(self, rf):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
 
         filler = soup.find("tbody").find(class_="mvp-table-filler")
         assert filler.get("aria-hidden") is None
@@ -673,7 +663,7 @@ class TestTableFillerRow:
         self, rf, product
     ):
         html = _render_table_view(rf, query="?q=zzzz&sort=name")
-        soup = _beautiful_soup()(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
 
         empty = soup.find("tbody").find(class_="mvp-list-empty")
         assert empty.find("a", href="/products/?sort=name") is not None
@@ -696,7 +686,7 @@ class TestRowHeaderFooterCell:
         html = cotton_render_string(
             '<c-mvp-tables.django-table :table="table" />', context={"table": table}
         )
-        return _beautiful_soup()(html, "html.parser")
+        return BeautifulSoup(html, "html.parser")
 
     def test_the_footer_cell_of_a_row_header_column_is_a_row_header(
         self, cotton_render_string
@@ -736,7 +726,7 @@ class TestTablePageUpdatesInPlace:
         view.setup(rf.get(f"/products/{query}", headers=headers))
         response = view.get(view.request)
         response.render()
-        return _beautiful_soup()(response.content.decode(), "html.parser")
+        return BeautifulSoup(response.content.decode(), "html.parser")
 
     def _swaps(self, element):
         return all(element.get(name) == value for name, value in self.SWAP.items())
@@ -776,14 +766,14 @@ class TestTablePageUpdatesInPlace:
             "<c-mvp-tables.django-table :table='table' />", context={"table": table}
         )
 
-        thead = _beautiful_soup()(html, "html.parser").find("thead")
+        thead = BeautifulSoup(html, "html.parser").find("thead")
         assert thead.get("hx-boost") is None
 
 
 class TestColumnsScript:
     @pytest.mark.django_db
     def test_the_table_page_sends_the_columns_script_to_the_head(self, rf, product):
-        soup = _beautiful_soup()(_render_table_view(rf), "html.parser")
+        soup = BeautifulSoup(_render_table_view(rf), "html.parser")
 
         scripts = [tag["src"] for tag in soup.head.find_all("script", src=True)]
         assert any(src.endswith("mvp_tables/columns.js") for src in scripts)
