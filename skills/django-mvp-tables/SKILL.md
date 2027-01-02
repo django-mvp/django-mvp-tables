@@ -28,7 +28,7 @@ sits in. This skill covers the table.
 | Concern | Correct | Wrong, removed, or a trap |
 |---|---|---|
 | Apps | `"django_tables2"`, `"mvp_tables"` and `"mvp"` in `INSTALLED_APPS`, in that order | leaving out `django_tables2` |
-| The table's template | `DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap5-mvp.html"` in settings, or `Meta.template_name` on a table | relying on the table page to choose it: without one of these, django-tables2's default template draws the rows, with no row headers and no script for the icon and badge columns |
+| The table's template | leave it to the table page, which draws the table with `django_tables2/bootstrap5-mvp.html` unless the table's `Meta.template_name` or the `DJANGO_TABLES2_TEMPLATE` setting names another. A table drawn anywhere else names the pack in its `Meta.template_name` | naming a different template on a table page's table, which loses the row headers and the icon and badge script |
 | Table page view | `MVPTableView` from `mvp_tables.views`, with `model` and `table_class`; `MVPTableViewMixin` to compose with a view of your own | `mvp.integrations.django_tables`, removed in django-mvp 0.43 |
 | Ordering | on the table class, as its `order_by` or `Meta.order_by`; the column headings sort | `order_by` on the view, which raises `ImproperlyConfigured` as soon as the module is imported |
 | Sort control | none on a table page: the view leaves out any `SortFilter` in its filterset, so one filterset serves a list page and a table page | expecting a sort dropdown in the toolbar |
@@ -70,7 +70,6 @@ INSTALLED_APPS = [
     "mvp",
     # ...the rest of django-mvp's apps
 ]
-DJANGO_TABLES2_TEMPLATE = "django_tables2/bootstrap5-mvp.html"
 ```
 
 ```python
