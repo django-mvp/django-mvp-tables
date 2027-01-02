@@ -332,7 +332,8 @@ class TestColumnBehaviourClasses:
 
 class TestDocumentedClassesMatchShipped:
     def _documented_classes(self):
-        text = (REPO_ROOT / "README.md").read_text()
+        pages = [REPO_ROOT / "README.md", *(REPO_ROOT / "docs").rglob("*.md")]
+        text = "\n".join(page.read_text() for page in pages)
         return set(re.findall(r"`(mvp-col-[a-z0-9-]+)`", text))
 
     def _shipped_classes(self):
