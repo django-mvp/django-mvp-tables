@@ -12,6 +12,8 @@ from django import template as dj_template
 from django.template import Context
 from django_cotton.compiler_regex import CottonCompiler
 
+from tests.npm import BUILD_LOCK, install_packages
+
 
 @pytest.fixture(scope="session")
 def render():
@@ -40,9 +42,9 @@ def project_stylesheet():
     build = [sys.executable, "manage.py", "mvp_tailwind", "build"]
     # Every xdist worker runs this fixture, and two installs or two builds in one
     # directory trample each other, so they take turns.
-    with (root / ".tailwind-build.lock").open("w") as lock:
+    install_packages(install, cwd=root)
+    with BUILD_LOCK.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
         built = subprocess.run(  # noqa: S603
             build, cwd=root, capture_output=True, text=True, check=False
         )

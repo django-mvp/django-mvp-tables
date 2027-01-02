@@ -12,6 +12,7 @@ from django.apps import apps
 
 import mvp_tables
 from mvp_tables.badges import Badge
+from tests.npm import install_packages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = Path(mvp_tables.__file__).parent / "templates"
@@ -106,7 +107,7 @@ def produced(tmp_path_factory):
         "--no-fund",
         *(f"{name}@{version}" for name, version in versions.items()),
     ]
-    subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
+    install_packages(install, cwd=root)
     (root / "entry.css").write_text(
         f'@import "tailwindcss" source(none);\n'
         f'@plugin "daisyui";\n'
