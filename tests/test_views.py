@@ -1,14 +1,11 @@
 """The table view: ordering, pagination and the filterset it shares with a list page."""
 
-import copy
-
 import django_filters
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from mergedeep import merge
 from mvp.config import MVP_CONFIG
 from mvp.filters import SearchFilter, SortFilter
 from mvp.views.list import MVPListView
@@ -307,32 +304,6 @@ class TestTableViewRefusesListSettings:
                 (MVPTableView,),
                 {"model": Product, "search_fields": ["name"]},
             )
-
-
-class TestTableViewTitleLayout:
-    @staticmethod
-    def _setting(monkeypatch, layout):
-        """Leave ``MVP_CONFIG["page_title"]`` as a project's settings would.
-
-        django-mvp deep-merges the project's value over its default at import,
-        so a dict naming one page type arrives with the others filled in.
-        """
-        merged = merge(copy.deepcopy(MVP_CONFIG["page_title"]), {"layout": layout})
-        monkeypatch.setitem(MVP_CONFIG, "page_title", merged)
-
-    def test_with_no_setting_a_table_page_draws_the_compact_layout(self):
-        assert MVPTableView().get_page_title_layout() == "compact"
-
-    def test_a_string_applies_to_a_table_page(self, monkeypatch):
-        self._setting(monkeypatch, "centred")
-
-        assert MVPTableView().get_page_title_layout() == "centred"
-
-    def test_a_dict_changing_the_table_leaves_the_list_inline(self, monkeypatch):
-        self._setting(monkeypatch, {"table": "default"})
-
-        assert MVPTableView().get_page_title_layout() == "default"
-        assert MVPListView().get_page_title_layout() == "inline"
 
 
 class TestTableViewLayout:

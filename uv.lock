@@ -746,14 +746,14 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2" },
-    { name = "django-easy-icons", specifier = ">=0.6.0,<0.8" },
-    { name = "django-mvp", specifier = ">=0.50.0,<0.53" },
+    { name = "django-easy-icons", specifier = ">=0.6.0" },
+    { name = "django-mvp", specifier = ">=0.50.0" },
     { name = "django-tables2", specifier = ">=3.0.0,<4" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "django-mvp-sphinx", specifier = ">=0.13.1,<0.15" },
+    { name = "django-mvp-sphinx", specifier = ">=0.13.1" },
     { name = "mvp-shared", extras = ["dev", "test"], git = "https://github.com/django-mvp/shared.git?tag=v0.8.0" },
     { name = "myst-parser", specifier = ">=4" },
     { name = "pytest-playwright", specifier = ">=0.5" },

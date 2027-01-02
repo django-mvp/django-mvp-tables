@@ -133,7 +133,7 @@ reusable app leaves `table_layout` unset, so its pages match whatever project in
 
 | Name | What it is |
 |---|---|
-| `mvp_tables.views.MVPTableViewMixin` | django-mvp's `MVPListViewMixin` with django-tables2's `SingleTableMixin`. `page_type = "table"`. `table_layout` reads `MVP_CONFIG["table"]["layout"]`, default `"fill"`, and `base_template_name` is that layout's template |
+| `mvp_tables.views.MVPTableViewMixin` | django-mvp's `MVPListViewMixin` with django-tables2's `SingleTableMixin`. `table_layout` reads `MVP_CONFIG["table"]["layout"]`, default `"fill"`, and `base_template_name` is that layout's template |
 | `mvp_tables.views.MVPTableView` | The mixin on `ListView` |
 
 - The table is the only paginator. `paginate_queryset` leaves the queryset whole, so the row query
