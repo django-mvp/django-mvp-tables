@@ -380,3 +380,50 @@ class TestTableViewLayout:
 
         with pytest.raises(ImproperlyConfigured, match=r"GridTableView\.table_layout"):
             self.template_names(GridTableView)
+
+
+class TestTableViewTemplatePack:
+    """The table page draws its table with the package's template pack by default."""
+
+    PACK = "django_tables2/bootstrap5-mvp.html"
+
+    def build_table(self, view_class, rf):
+        view = view_class()
+        view.setup(rf.get("/"))
+        view.request.user = AnonymousUser()
+        view.object_list = view.get_queryset()
+        return view.get_table()
+
+    def view_for(self, table_class):
+        class View(MVPTableView):
+            model = Product
+
+        View.table_class = table_class
+        return View
+
+    def table_class_for(self, **meta):
+        import django_tables2 as tables
+
+        Meta = type("Meta", (), {"model": Product, "fields": ("name",), **meta})
+        return type("PackTable", (tables.Table,), {"Meta": Meta})
+
+    def test_a_table_that_names_no_template_is_drawn_with_the_pack(
+        self, db, rf, settings
+    ):
+        if hasattr(settings, "DJANGO_TABLES2_TEMPLATE"):
+            del settings.DJANGO_TABLES2_TEMPLATE
+        table = self.build_table(self.view_for(self.table_class_for()), rf)
+
+        assert table.template_name == self.PACK
+
+    def test_a_template_named_on_the_table_is_kept(self, db, rf):
+        table_class = self.table_class_for(template_name="django_tables2/table.html")
+        table = self.build_table(self.view_for(table_class), rf)
+
+        assert table.template_name == "django_tables2/table.html"
+
+    def test_the_project_wide_template_setting_is_kept(self, db, rf, settings):
+        settings.DJANGO_TABLES2_TEMPLATE = "django_tables2/semantic.html"
+        table = self.build_table(self.view_for(self.table_class_for()), rf)
+
+        assert table.template_name == "django_tables2/semantic.html"

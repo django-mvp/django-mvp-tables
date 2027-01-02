@@ -10,6 +10,7 @@ Usage::
         table_class = ProductTable
 """
 
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.paginator import InvalidPage
 from django.http import Http404
@@ -19,6 +20,9 @@ from django_tables2.views import SingleTableMixin
 from mvp.config import MVP_CONFIG
 from mvp.filters import SortFilter
 from mvp.views.list import MVPListViewMixin
+
+#: The django-tables2 template that draws a table in django-mvp's markup.
+TEMPLATE_PACK = "django_tables2/bootstrap5-mvp.html"
 
 #: The page template each ``table_layout`` renders.
 LAYOUT_TEMPLATES = {"fill": "table_view_fill.html", "card": "table_view.html"}
@@ -141,6 +145,9 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
     def get_table(self, **kwargs):
         """Build the table, answering a page that cannot exist with a 404.
 
+        The table is drawn with ``TEMPLATE_PACK`` unless the table or the
+        project names a template of its own.
+
         Left to itself, django-tables2 ignores a page number it cannot read
         and falls back to the last page for one past the end, where a
         django-mvp list view raises 404 for both. An absent or empty ``page``
@@ -150,9 +157,32 @@ class MVPTableViewMixin(MVPListViewMixin, SingleTableMixin):
         if page and not page.isdigit():
             raise Http404(_("Page %(page)s is not a page number.") % {"page": page})
         try:
-            return super().get_table(**kwargs)
+            table = super().get_table(**kwargs)
         except InvalidPage as e:
             raise Http404(str(e)) from e
+        if self.table_names_no_template(table):
+            table.template_name = TEMPLATE_PACK
+        return table
+
+    @staticmethod
+    def table_names_no_template(table):
+        """Whether neither the table nor the project chose the table's template.
+
+        A table names one with ``Meta.template_name`` and a project with the
+        ``DJANGO_TABLES2_TEMPLATE`` setting. With neither, the table page draws
+        the table with ``TEMPLATE_PACK`` instead of django-tables2's default.
+
+        Args:
+            table: The table the view built.
+
+        Returns:
+            True when no template was named by the table or the project.
+        """
+        meta = getattr(type(table), "Meta", None)
+        return (
+            getattr(meta, "template_name", None) is None
+            and getattr(settings, "DJANGO_TABLES2_TEMPLATE", None) is None
+        )
 
     def paginate_queryset(self, queryset, page_size):
         """Leave the queryset whole — the table is the only paginator here.
