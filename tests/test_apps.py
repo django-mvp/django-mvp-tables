@@ -11,8 +11,9 @@ import pytest
 from django.apps import apps
 
 import mvp_tables
+import tests.npm
 from mvp_tables.badges import Badge
-from tests.npm import install_packages
+from tests.npm import ATTEMPTS, install_packages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = Path(mvp_tables.__file__).parent / "templates"
@@ -136,3 +137,41 @@ class TestTailwindSource:
         assert "badge-success" in written
         missing = without_rule(written, produced)
         assert not missing, f"Python builds classes with no rule: {missing}"
+
+
+def result(returncode, stderr=""):
+    return subprocess.CompletedProcess([], returncode, stdout="", stderr=stderr)
+
+
+@pytest.fixture
+def answers(monkeypatch):
+    """Answer each npm run in turn with the next result, and record every run."""
+    queued = []
+    runs = []
+
+    def run(command, **kwargs):
+        runs.append(command)
+        return queued.pop(0)
+
+    monkeypatch.setattr(tests.npm.subprocess, "run", run)
+    monkeypatch.setattr(tests.npm.time, "sleep", lambda seconds: None)
+    return queued, runs
+
+
+class TestInstallingTailwind:
+    def test_an_install_that_fails_once_is_tried_again(self, answers, tmp_path):
+        queued, runs = answers
+        queued += [result(1, "npm error code ECONNRESET"), result(0)]
+
+        install_packages(["install"], cwd=tmp_path, lock=tmp_path / "lock")
+
+        assert len(runs) == 2
+
+    def test_an_install_that_keeps_failing_says_what_npm_said(self, answers, tmp_path):
+        queued, runs = answers
+        queued += [result(1, "npm error code ENOTEMPTY")] * ATTEMPTS
+
+        with pytest.raises(AssertionError, match="ENOTEMPTY"):
+            install_packages(["install"], cwd=tmp_path, lock=tmp_path / "lock")
+
+        assert len(runs) == ATTEMPTS
